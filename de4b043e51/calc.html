@@ -182,7 +182,7 @@ body.workshop .lead-cust{display:none}
 <button data-t="sheets">الألواح</button>
 <button data-t="bars">قص الأعواد</button>
 <button data-t="ded">التخصيمات</button>
-<button data-t="cat">الكتالوج</button>
+<button data-t="cat">الكتالوج</button><button data-t="prof">القطاعات</button><button data-t="acc">الإكسسوارات</button>
 <button data-t="lib">مكتبة القطاعات</button>
 <button data-t="set">الإعدادات</button>
 <button data-t="need">المطلوب</button>
@@ -202,7 +202,7 @@ body.workshop .lead-cust{display:none}
 <section id="t-sheets" class="hide"></section>
 <section id="t-bars" class="hide"></section>
 <section id="t-ded" class="hide"></section>
-<section id="t-cat" class="hide"></section>
+<section id="t-cat" class="hide"></section><section id="t-prof" class="hide"></section><section id="t-acc" class="hide"></section>
 <section id="t-lib" class="hide"></section>
 <section id="t-set" class="hide"></section>
 <section id="t-need" class="hide"></section>
@@ -536,8 +536,8 @@ document.addEventListener("click",e=>{
   const t=e.target;
   if(t.matches("nav button")){
     document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b===t));
-    ["cust","calc","sheets","bars","ded","cat","lib","set","need"].forEach(k=>{const el=document.getElementById("t-"+k);if(el)el.classList.toggle("hide",k!==t.dataset.t)});
-    if(t.dataset.t==="cust")renderCust();if(t.dataset.t==="cat")renderCat();if(t.dataset.t==="lib")renderLib();if(t.dataset.t==="set")renderSet();if(t.dataset.t==="need")renderNeed();
+    ["cust","calc","sheets","bars","ded","cat","prof","acc","lib","set","need"].forEach(k=>{const el=document.getElementById("t-"+k);if(el)el.classList.toggle("hide",k!==t.dataset.t)});
+    if(t.dataset.t==="cust")renderCust();if(t.dataset.t==="cat")renderCat();if(t.dataset.t==="prof")renderProf();if(t.dataset.t==="acc")renderAcc();if(t.dataset.t==="lib")renderLib();if(t.dataset.t==="set")renderSet();if(t.dataset.t==="need")renderNeed();
     if(t.dataset.t==="calc"){renderLines();renderResults()}
     if(window.__renderTab)window.__renderTab(t.dataset.t);
     return}
@@ -1014,6 +1014,183 @@ document.addEventListener("change",e=>{
 });
 </script>
 
+<script>
+/* ================= كتالوج القطاعات + كتالوج الإكسسوارات ================= */
+const PROF_BRANDS=[{"id": "mac", "n": "الشريف علي حسن (MAC)", "src": "https://msquareeg.com/ar/guides/al-sherif-ali-hassan-aluminium-mac-systems/"}, {"id": "ps", "n": "PS — السلام للألومنيوم", "src": "https://msquareeg.com/ar/guides/ps-aluminium-al-salam-systems/"}, {"id": "alumil", "n": "ألوميل (Alumil)", "src": "https://msquareeg.com/ar/guides/alumil-aluminium-systems-egypt/"}, {"id": "valve", "n": "فالفيه (Valve)", "src": "https://msquareeg.com/ar/guides/valve-aluminium-systems-egypt/"}];
+const PROF=[{"b": "mac", "n": "Tendu Slim Plus (تندو 120)", "f": "سحاب", "d": "98 – 134", "dn": 98, "g": "27", "s": "250", "c": "Class 3 / 6A / B3", "u": "ضلف كبيرة وتقيلة، إطلالات واسعة، وخيار القلاب السحاب بجوانات EPDM", "note": ""}, {"b": "mac", "n": "جامبو 100", "f": "سحاب", "d": "74 – 134", "dn": 74, "g": "26", "s": "200", "c": "Class 3 / 8A / B2", "u": "فتحات كبيرة، مجرى مزدوج أو ثلاثي، حتى 6 ضلف، وكوالين متعددة النقاط", "note": ""}, {"b": "mac", "n": "تمبو 84", "f": "سحاب", "d": "76 – 169", "dn": 76, "g": "24", "s": "200", "c": "Class 3 / 9A / C4", "u": "بيوت حديثة وتجديد، عتبة منخفضة للتراسات، سكة ألومنيوم أو استانلس، سلك مدمج", "note": ""}, {"b": "mac", "n": "كلاسيك 80", "f": "سحاب", "d": "80 – 124", "dn": 80, "g": "21", "s": "80", "c": "غير منشور", "u": "فتحات متوسطة وإسكان اقتصادي", "note": ""}, {"b": "mac", "n": "ألتو 70", "f": "سحاب", "d": "56 – 74", "dn": 56, "g": "18", "s": "100", "c": "غير منشور", "u": "شبابيك سكنية صغيرة ومتوسطة بسعر معتدل", "note": ""}, {"b": "mac", "n": "تانجو 60", "f": "سحاب", "d": "48 – 147", "dn": 48, "g": "20", "s": "120", "c": "Class 3 / 5A / C4", "u": "القطاع العملي اليومي: أنواع ضلف كثيرة، حتى 6 ضلف، كالون متعدد النقاط، وسلك مدمج", "note": ""}, {"b": "mac", "n": "نانو 55", "f": "سحاب", "d": "56 – 125", "dn": 56, "g": "8", "s": "60", "c": "غير منشور", "u": "الشبابيك الصغيرة في الإسكان الاقتصادي، زجاج مفرد فقط", "note": ""}, {"b": "mac", "n": "روك 60", "f": "مفصلي", "d": "61 – 104", "dn": 61, "g": "36", "s": "160", "c": "Class 4 / E900 / C4", "u": "فتحات كبيرة، زجاج دبل أو تريبل، وخيار الضلفة المخفية", "note": ""}, {"b": "mac", "n": "سوناتا 45", "f": "مفصلي", "d": "45 – 154", "dn": 45, "g": "44", "s": "160", "c": "Class 4 / E900 / C4", "u": "شبابيك تفتح للداخل والخارج وأبواب مستوية، ويندمج مع الواجهات", "note": ""}, {"b": "mac", "n": "سامبا 40", "f": "مفصلي", "d": "40 – 56", "dn": 40, "g": "18", "s": "90", "c": "Class 4 / E1050 / C4", "u": "شبابيك اقتصادية، والقطاع نفسه يعمل حلق أو ضلفة", "note": ""}, {"b": "mac", "n": "فولتا 40", "f": "مفصلي", "d": "40 – 64", "dn": 40, "g": "18", "s": "90", "c": "Class 4 / E1050 / C4", "u": "شبابيك وأبواب اقتصادية للداخل والخارج", "note": ""}, {"b": "mac", "n": "بانوراما 52", "f": "كرتن وول", "d": "52", "dn": 52, "g": "—", "s": "130", "c": "هواء AE750 / مياه RE900 / رياح 2000 باسكال", "u": "قائم 52×85–245 مم، عارضة 52×45–135 مم، تزجيج تقليدي أو استراكشر كامل", "note": ""}, {"b": "mac", "n": "بانوراما 62", "f": "كرتن وول", "d": "62", "dn": 62, "g": "—", "s": "130", "c": "غير منشور", "u": "قائم 62×92–187 مم، عارضة 62×77–122 مم، تقليدي أو استراكشر أو نصف استراكشر", "note": ""}, {"b": "mac", "n": "أكاسيا 50", "f": "شيش", "d": "غير منشور", "dn": 0, "g": "—", "s": "—", "c": "غير منشور", "u": "شيش للتهوية: ثابت أو سحاب أو مفصلي أو مطوي", "note": ""}, {"b": "mac", "n": "أكاسيا 42", "f": "كاسرات", "d": "غير منشور", "dn": 0, "g": "—", "s": "—", "c": "غير منشور", "u": "كاسرات شمس أفقية أو رأسية أو مائلة، ريش 60–200 مم وزوايا 30°/45°/60°/90°", "note": ""}, {"b": "mac", "n": "رامك 80", "f": "شيش", "d": "غير منشور", "dn": 0, "g": "—", "s": "—", "c": "EN 13030 / EN 13181", "u": "شيش مصيدة رمال لفتحات التهوية، حتى 2000×1300 مم", "note": ""}, {"b": "mac", "n": "إكسبو 44", "f": "معارض", "d": "44", "dn": 44, "g": "—", "s": "—", "c": "غير منشور", "u": "قطاعات ثمانية لأجنحة المعارض والأكشاك", "note": ""}, {"b": "mac", "n": "سلك كيتو", "f": "سلك", "d": "28", "dn": 28, "g": "—", "s": "—", "c": "غير منشور", "u": "السلك في السوق المصري: ثابت أو مفصلي أو سحاب، مستقل أو مدمج، حلق 28 مم", "note": ""}, {"b": "ps", "n": "PS-6600", "f": "سحاب", "d": "غير منشور", "dn": 0, "g": "—", "s": "—", "c": "غير منشور", "u": "القطاع المدمج: شبابيك سحاب للشقق والمشروعات الاقتصادية", "note": "رقم القطاع اسم موديل مش مقاس."}, {"b": "ps", "n": "PS-8000", "f": "سحاب", "d": "غير منشور", "dn": 0, "g": "—", "s": "—", "c": "غير منشور", "u": "شبابيك سحاب يومية وأبواب بلكونات", "note": "رقم القطاع اسم موديل مش مقاس."}, {"b": "ps", "n": "PS-9000", "f": "سحاب", "d": "غير منشور", "dn": 0, "g": "—", "s": "—", "c": "غير منشور", "u": "شبابيك وأبواب سحاب متوسطة وكبيرة", "note": "رقم القطاع اسم موديل مش مقاس."}, {"b": "ps", "n": "PS-9600", "f": "سحاب", "d": "غير منشور", "dn": 0, "g": "—", "s": "—", "c": "غير منشور", "u": "الفتحات السحاب الكبيرة", "note": "رقم القطاع اسم موديل مش مقاس."}, {"b": "ps", "n": "PS-9900", "f": "سحاب", "d": "غير منشور", "dn": 0, "g": "—", "s": "—", "c": "غير منشور", "u": "سحاب ثقيل للفتحات الكبيرة والعالية بضلف ثقيلة", "note": "رقم القطاع اسم موديل مش مقاس."}, {"b": "ps", "n": "PS-4800", "f": "مفصلي", "d": "غير منشور", "dn": 0, "g": "—", "s": "—", "c": "غير منشور", "u": "شبابيك وأبواب مفصلي", "note": ""}, {"b": "ps", "n": "PS-5600", "f": "مفصلي", "d": "غير منشور", "dn": 0, "g": "—", "s": "—", "c": "غير منشور", "u": "مفصلي بمجموعة قطاعات أوسع للفتحات الأكبر", "note": ""}, {"b": "ps", "n": "PS-100", "f": "كرتن وول", "d": "غير منشور", "dn": 0, "g": "—", "s": "—", "c": "غير منشور", "u": "استراكشر زجاج للواجهات", "note": ""}, {"b": "ps", "n": "PS-200", "f": "كرتن وول", "d": "غير منشور", "dn": 0, "g": "—", "s": "—", "c": "غير منشور", "u": "استراكشر أوميجا للواجهات", "note": ""}, {"b": "alumil", "n": "M14600 (SMARTIA)", "f": "سحاب", "d": "35 (عمق الضلفة)", "dn": 35, "g": "26", "s": "180", "c": "هواء 4 / مياه 7A / رياح C2-B2", "u": "رفيع 23 مم، فرش تراي فين على مستويين، كالون محيطي، مجرى مزدوج وثلاثي وجيب", "note": ""}, {"b": "alumil", "n": "M12500 PHOS", "f": "سحاب", "d": "45 (عمق الضلفة)", "dn": 45, "g": "32", "s": "250", "c": "هواء 4 / مياه 6A / رياح C2-B2", "u": "سحاب ثقيل بشكل بسيط للواجهات الزجاجية الكبيرة", "note": ""}, {"b": "alumil", "n": "M9200 (COMFORT)", "f": "سحاب", "d": "38 (عمق الضلفة)", "dn": 38, "g": "4 – 20", "s": "120", "c": "غير منشور", "u": "واجهة خارجية منحنية وجوانات هاي فين، مجرى مزدوج وثلاثي وجيب", "note": ""}, {"b": "alumil", "n": "M900 (COMFORT)", "f": "سحاب", "d": "28 (عمق الضلفة)", "dn": 28, "g": "3 – 21", "s": "80", "c": "غير منشور", "u": "أصغر وأخف قطاع سحاب، للفتحات الصغيرة", "note": ""}, {"b": "alumil", "n": "M940 Mini", "f": "مفصلي", "d": "37", "dn": 37, "g": "4 – 24", "s": "130", "c": "هواء 4 / مياه 8A", "u": "بدون عزل حراري", "note": ""}, {"b": "alumil", "n": "M9400 Soft Line", "f": "مفصلي", "d": "45", "dn": 45, "g": "4 – 39", "s": "180", "c": "هواء 4 / مياه E750 / رياح C5 / 36 ديسيبل", "u": "بدون عزل حراري", "note": ""}, {"b": "alumil", "n": "M15000", "f": "مفصلي", "d": "50 (الضلفة 59)", "dn": 50, "g": "4 – 47", "s": "180", "c": "هواء 4 / مياه E1050 / سرقة RC2", "u": "بدون عزل حراري، ثلاثة مستويات جوانات EPDM", "note": ""}, {"b": "alumil", "n": "M9660", "f": "مفصلي", "d": "56 (الضلفة 63.5)", "dn": 56, "g": "20 – 49", "s": "180", "c": "هواء 4 / مياه E1650 / 45 ديسيبل / RC2", "u": "عزل حراري بولي أميد 24 مم، Uf 1.8–2.5", "note": ""}, {"b": "alumil", "n": "S67", "f": "مفصلي", "d": "67 (الضلفة 75)", "dn": 67, "g": "حتى 58", "s": "180", "c": "هواء 4 / مياه E1200 / رياح C5", "u": "بولي أميد 30 مم، Uf 1.1–2.6", "note": ""}, {"b": "alumil", "n": "S77", "f": "مفصلي", "d": "77", "dn": 77, "g": "24 – 72", "s": "180", "c": "هواء 4 / مياه E1350 / رياح C5-B5", "u": "بولي أميد 40 مم، Uw 0.85–2.42", "note": ""}, {"b": "alumil", "n": "M9800 فولدينج", "f": "مفصلي", "d": "—", "dn": 0, "g": "24 – 32", "s": "80", "c": "—", "u": "باب مطوي معلق، عرض ضلفة حتى 1.0 م وارتفاع حتى 2.5 م", "note": ""}, {"b": "alumil", "n": "P100 بارتشن", "f": "كرتن وول", "d": "70 (الظاهر 39)", "dn": 39, "g": "5+5 أو 10+10", "s": "—", "c": "عزل صوت 45 ديسيبل", "u": "بارتشن مكاتب، قطاع مخفي للأسلاك", "note": ""}, {"b": "alumil", "n": "M8200 درابزين", "f": "شيش", "d": "—", "dn": 0, "g": "5+5 إلى 12+12", "s": "—", "c": "حمل خطي 4.0 كيلونيوتن/م", "u": "درابزين زجاج بدون إطار، ارتفاع حتى 1.6 م", "note": ""}, {"b": "valve", "n": "V170", "f": "سحاب", "d": "غير منشور", "dn": 0, "g": "—", "s": "—", "c": "غير منشور", "u": "حلوق بسكتين، وحلق خارجي بحاجز ناموس مدمج", "note": "كتالوج فالفيه رسومات مش جداول؛ رقم القطاع مش عمق."}, {"b": "valve", "n": "V140 رويال", "f": "سحاب", "d": "غير منشور", "dn": 0, "g": "—", "s": "—", "c": "غير منشور", "u": "سحاب للشبابيك والأبواب", "note": "كتالوج فالفيه رسومات مش جداول؛ رقم القطاع مش عمق."}, {"b": "valve", "n": "V120", "f": "مفصلي", "d": "غير منشور", "dn": 0, "g": "—", "s": "—", "c": "غير منشور", "u": "شبابيك وأبواب مفصلي، مع خيار حلق خارجي بغطاء ديكوري", "note": ""}, {"b": "valve", "n": "MV100 ميني فالف", "f": "سحاب", "d": "غير منشور", "dn": 0, "g": "—", "s": "—", "c": "غير منشور", "u": "قطاع سحاب مدمج", "note": ""}, {"b": "valve", "n": "MV200 ميني فالف", "f": "مفصلي", "d": "غير منشور", "dn": 0, "g": "—", "s": "—", "c": "غير منشور", "u": "قطاع مفصلي مدمج", "note": ""}];
+const PROF_ROLES={"سحاب": [["حلق أفقي", "إطار الفتحة فوق وتحت"], ["حلق رأسي", "إطار الفتحة على الجنبين"], ["سكينة", "أسفل الضلفة، وفيها العجل"], ["عادة", "أعلى الضلفة"], ["قايم الضلفة", "جنب الضلفة"], ["رباط", "تعشيق الضلفتين في النص"], ["وسط / مفصل", "قسمة الفتحة لفتحتين"], ["عتبة / سكة", "سكة الجرار (ألومنيوم أو استانلس)"], ["إطار سلك", "حلق السلك لو مدمج"], ["غطاء / طبة", "تغطية المسامير والتثبيت"]], "مفصلي": [["حلق", "إطار الفتحة"], ["ضلفة", "بروفيل الضلفة نفسه"], ["قايم الضلفة", "جنب الضلفة"], ["عادة الضلفة", "أعلى الضلفة"], ["سكينة الضلفة", "أسفل الضلفة"], ["وسط / مفصل", "قسمة الفتحة"], ["شبك زجاج", "بيز الزجاج والجوان"], ["عتبة", "أسفل الفتحة"]], "كرتن وول": [["قائم (Mullion)", "رأسي بين الألواح"], ["عارضة (Transom)", "أفقي بين الألواح"], ["غطاء ضغط", "تثبيت الزجاج من بره"], ["شبك زجاج", "بيز وجوان الزجاج"], ["وصلة زاوية", "زوايا الواجهة"]], "سلك": [["حلق سلك", "إطار السلك"], ["قايم سلك", "جنب الضلفة"], ["عادة سلك", "أعلى الضلفة"], ["سكينة سلك", "أسفل الضلفة"], ["شبكة", "السلك نفسه (كيتو أو شبك حشرات)"]], "شيش": [["حلق شيش", "إطار الشيش"], ["قايم", "جنب الريشة/الضلفة"], ["عادة", "أعلى"], ["سكينة", "أسفل"], ["شبكة / سلك", "الشبكة أو السلك"]], "كاسرات": [["حلق كاسرة", "إطار الكاسرة"], ["ريشة", "الريشة نفسها (60–200 مم)"], ["محور / مفصل", "محور دوران الريشة"], ["مشبك", "تثبيت زاوية الريشة"]], "معارض": [["قطاع رأسي", "قايم الجناح"], ["قطاع أفقي", "عادة الجناح"], ["وصلة", "ربط القطاعات الثمانية"]]};
+const ACC=[["حركة", "عجل / بكر جرار", "عجل جرار، كراسي عجل", "يحمل الضلف السحاب ويحدد نعومة وهدوء الانزلاق", "ضلفة السحاب (٢ لكل ضلفة، و٤ للضلفة العريضة)", "Giesse · Savio · Fapim · Kinlong · ألوميل · محلي", "طقم/ضلفة"], ["حركة", "ليفت آند سلايد", "ليفت آند سلايد", "يرفع الضلفة الثقيلة عن جواناتها لتنزلق، وينزلها تعزل", "أبواب وضلف سحاب تقيلة (مشاريع وأبواب بلكونات كبيرة)", "Roto · Siegenia · GU · MACO · ألوميل · Giesse · Savio", "طقم/ضلفة"], ["حركة", "عجل شبك", "عجل سلك", "حركة ضلفة السلك", "ضلفة السلك السحاب", "محلي · Giesse · Kinlong", "طقم/ضلفة"], ["تأمين", "كالون متعدد النقاط", "كالون، كوالين", "يقفل الضلفة في كذا نقطة للأمان والعزل", "ضلفة السحاب والمفصلي", "Domus · GU · Roto · Siegenia · MACO · Fapim · Savio · Kinlong", "١ لكل ضلفة"], ["تأمين", "سلندر", "كوالين بمفتاح، سلندر", "الجزء اللي بيفتح بالمفتاح", "الأبواب والفتحات اللي محتاجة مفتاح", "Domus · Kale", "١ للكالون"], ["تأمين", "سبانيوليت", "سبانيوليت", "قفل بذراع على الضلفة المفصلية", "الشبابيك المفصلي والقلاب", "Domus · Alpha · Savio · Giesse", "١ لكل ضلفة"], ["تأمين", "كالون شبك", "قفل سلك", "يقفل ضلفة السلك", "ضلفة السلك", "محلي · Kinlong", "١ لكل ضلفة"], ["فتح", "مفصلات ظاهرة", "مفصلة، مفصلي", "تحمل الضلفة المفصلية وتدورها", "ضلفة المفصلي والأبواب", "Giesse · Sobinco · Savio · Fapim · Kinlong · ألوميل", "٣ لكل ضلفة (٢ للصغيرة)"], ["فتح", "مفصلات مخفية", "مفصلة مخفية", "مفصلة مش باينة من بره، بضبط ثلاثي الأبعاد", "أبواب وشبابيك مفصلي عايزة شكل نضيف", "Giesse C.H.I.C. · Sobinco · ألوميل", "٣ لكل ضلفة"], ["فتح", "ميكانيزم قلاب مفصلي", "قلاب، ميكانيزم قلاب", "يفتح للداخل كباب ويميل للتهوية الآمنة", "شباك قلاب مفصلي", "Roto · Siegenia · GU · MACO · Giesse · Savio · Sobinco · Fapim", "طقم لكل ضلفة"], ["فتح", "مزاليج / ترباس", "مزاج، ترباس", "تثبيت الضلفة المقفولة", "الضلفة الثابتة والمفصلية", "محلي · Giesse · Domus", "١ لكل ضلفة"], ["فتح", "ذراع باب / بانيك بار", "ذراع، بانيك بار", "فتح الباب بالزق وفي الطوارئ", "أبواب المحلات والمخارج", "Savio · Giesse · Fapim · GEZE · dormakaba", "١ لكل باب"], ["إمساك", "مقبض / أوكر / يد", "أوكر، يد شباك، مقبض", "تشغيل القفل، وبعضه يمنع الفتح من بره", "كل ضلفة بتتفتح", "HOPPE · Giesse · Alpha · Savio · Sobinco · Fapim · Kinlong", "١ لكل ضلفة"], ["عزل", "كاوتش EPDM (جوان)", "كاوتش، جوان", "يمنع التراب والمية والصوت ويهدّي الغلق", "حلق وضلفة كل الأنظمة، وأهم في المفصلي", "PS · MAC · ألوميل (جوانات البيت نفسه)", "بالمتر — حسب محيط الضلفة"], ["عزل", "فرش (شريط شعر)", "فرش، فرش تراي فين", "يسهل الانزلاق ويسد الفراغ في السحاب", "مجاري الضلف السحاب (صفين غالباً)", "بيوت الأنظمة · مستورد", "بالمتر — حسب طول المجرى"], ["عزل", "سيليكون", "سيليكون", "سد الفراغ بين الحلق والحيطة وحواف الزجاج", "تركيب الحلق والزجاج", "محلي ومستورد", "أنبوبة لكل فتحة تقريباً"], ["تجميع", "زوايا ومسامير زنق", "زاوية، كورنر", "تربط قطاعات الحلق والضلفة في الزاوية", "كل زاوية في الحلق والضلفة", "محلي · بيوت الأنظمة", "٤ لكل حلق و٤ لكل ضلفة (تقريبي)"], ["تجميع", "برشام / مسامير تثبيت", "برشام، مسامير", "تثبيت الاكسسوار والغطيان", "كل الفتحات", "محلي", "حسب الشغل"], ["تجميع", "عتبة / سكة", "عتبة، سكة جرار", "مسار الضلفة السفلية", "السحاب (ألومنيوم أو استانلس)", "بيوت الأنظمة · ورش استانلس", "بالمتر — بعرض الفتحة"], ["تجميع", "غطاء / طبة", "غطا، طبة", "تغطية المسامير وشكل نضيف", "حلق وضلفة", "بيوت الأنظمة", "حسب الطول"], ["شبك", "سلك حشرات (كيتو) وشبك مصيدة رمال", "سلك، كيتو، ناموسية", "يمنع الحشرات والرمل مع التهوية", "ضلفة السلك والفتحات الساحلية", "MAC سلك كيتو · محلي", "بالمتر المربع"]];
+const PF_KEY="btaa-prof-v1", AC_KEY="btaa-acc-v1";
+let PFED={};try{PFED=JSON.parse(localStorage.getItem(PF_KEY))||{}}catch(e){PFED={}}
+let ACED={};try{ACED=JSON.parse(localStorage.getItem(AC_KEY))||{}}catch(e){ACED={}}
+function pfSave(){try{localStorage.setItem(PF_KEY,JSON.stringify(PFED))}catch(e){}}
+function acSave(){try{localStorage.setItem(AC_KEY,JSON.stringify(ACED))}catch(e){}}
+function pfId(s){return s.b+"|"+s.n}
+function pfO(id){return PFED[id]||{}}
+function pfV(id,k,def){const o=pfO(id);return (o[k]===undefined||o[k]==="")?def:o[k]}
+function pfCode(id,role){const o=pfO(id);const c=(o.codes||{})[role];return c||""}
+
+function svgProf(s){
+  const D=parseFloat(pfV(pfId(s),"dn",s.dn))||0;
+  const G=parseFloat(String(pfV(pfId(s),"g",s.g)).replace(/[^0-9.]/g,""))||0;
+  const W=150,H=118;
+  const frameW=D?Math.max(26,Math.min(52,18+D*0.22)):34;
+  const sashW=D?Math.max(20,frameW*0.72):24;
+  const x0=8,y0=20,fh=76;
+  const gth=G?Math.max(3,Math.min(10,G*0.35)):4;
+  const x1=x0+frameW+10, x2=x1+sashW;
+  const glx=x2+8;
+  let t="";
+  t+='<rect x="'+x0+'" y="'+y0+'" width="'+frameW+'" height="'+fh+'" rx="3" fill="#e8e4d6" stroke="#8a8478" stroke-width="1.4"/>';
+  t+='<rect x="'+(x0+4)+'" y="'+(y0+4)+'" width="'+(frameW-8)+'" height="'+(fh-8)+'" rx="2" fill="#fff" stroke="#c9c3b2" stroke-width="1"/>';
+  t+='<rect x="'+x1+'" y="'+(y0+10)+'" width="'+sashW+'" height="'+(fh-20)+'" rx="3" fill="#e8e4d6" stroke="#8a8478" stroke-width="1.4"/>';
+  t+='<rect x="'+(x1+4)+'" y="'+(y0+14)+'" width="'+(sashW-8)+'" height="'+(fh-28)+'" rx="2" fill="#fff" stroke="#c9c3b2" stroke-width="1"/>';
+  t+='<rect x="'+glx+'" y="'+(y0+12)+'" width="'+gth+'" height="'+(fh-24)+'" fill="#bcd7e6" stroke="#7fa8bf" stroke-width="0.8"/>';
+  t+='<line x1="'+(x2+2)+'" y1="'+(y0+fh/2)+'" x2="'+glx+'" y2="'+(y0+fh/2)+'" stroke="#7fa8bf" stroke-width="1"/>';
+  const dy=y0+fh+13;
+  t+='<line x1="'+x0+'" y1="'+dy+'" x2="'+(x0+frameW)+'" y2="'+dy+'" stroke="#b58a00" stroke-width="1"/>';
+  t+='<line x1="'+x0+'" y1="'+(dy-4)+'" x2="'+x0+'" y2="'+(dy+4)+'" stroke="#b58a00" stroke-width="1"/>';
+  t+='<line x1="'+(x0+frameW)+'" y1="'+(dy-4)+'" x2="'+(x0+frameW)+'" y2="'+(dy+4)+'" stroke="#b58a00" stroke-width="1"/>';
+  t+='<text x="'+(x0+frameW/2)+'" y="'+(dy+13)+'" text-anchor="middle" font-size="11" fill="#8a6d00">'+(D?D+" مم":"؟")+'</text>';
+  t+='<text x="'+(x0+frameW/2)+'" y="'+(y0-6)+'" text-anchor="middle" font-size="10" fill="#6b6659">حلق</text>';
+  t+='<text x="'+(x1+sashW/2)+'" y="'+(y0+4)+'" text-anchor="middle" font-size="10" fill="#6b6659">ضلفة</text>';
+  t+='<text x="'+(glx+gth+4)+'" y="'+(y0+8)+'" font-size="9" fill="#6b6659">زجاج</text>';
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="112" role="img" aria-label="مقطع تخطيطي">'+t+'</svg>';
+}
+
+function pfCard(s){
+  const id=pfId(s);
+  const roles=PROF_ROLES[s.f]||PROF_ROLES["سحاب"];
+  const br=PROF_BRANDS.filter(b=>b.id===s.b)[0]||{n:s.b,src:""};
+  let rows="";
+  roles.forEach(r=>{
+    const c=pfCode(id,r[0]);
+    rows+='<tr><td>'+r[0]+'</td><td><input class="pf-in" data-pf="code" data-id="'+id+'" data-role="'+r[0]+'" value="'+(c?esc(c):"")+'" placeholder="من الكتالوج" style="width:96px"></td><td class="mut" style="font-size:12px">'+r[1]+'</td></tr>';
+  });
+  return '<div class="card pf-card" data-f="'+s.f+'" data-b="'+s.b+'" data-txt="'+(s.n+" "+s.f+" "+br.n+" "+s.u).toLowerCase()+'">'
+   +'<div style="display:grid;grid-template-columns:118px 1fr;gap:12px;align-items:start">'
+   +'<div><div style="background:#fbfaf5;border:1px solid var(--line2);border-radius:14px;padding:4px">'+svgProf(s)+'</div><div class="mut" style="font-size:10.5px;text-align:center;margin-top:2px">رسم تخطيطي</div></div>'
+   +'<div><h3 style="margin:0 0 4px;font-size:16px">'+esc(s.n)+' <span class="tag">'+esc(s.f)+'</span></h3>'
+   +'<div class="kv" style="grid-template-columns:1fr 1fr;margin:4px 0">'
+   +'<div>عمق الحلق<b><input class="pf-in" data-pf="d" data-id="'+id+'" value="'+esc(String(pfV(id,"d",s.d)))+'" style="width:100%;font-size:14px"></b></div>'
+   +'<div>أقصى سمك زجاج<b><input class="pf-in" data-pf="g" data-id="'+id+'" value="'+esc(String(pfV(id,"g",s.g)))+'" style="width:100%;font-size:14px"></b></div>'
+   +'<div>أقصى وزن ضلفة (كجم)<b><input class="pf-in" data-pf="s" data-id="'+id+'" value="'+esc(String(pfV(id,"s",s.s)))+'" style="width:100%;font-size:14px"></b></div>'
+   +'<div>التصنيف المنشور<b style="font-size:13px">'+esc(s.c)+'</b></div>'
+   +'</div>'
+   +'<p class="mut" style="font-size:12.5px;margin:2px 0 8px">'+esc(s.u)+(s.note?' <span style="color:#b58a00">('+esc(s.note)+')</span>':'')+'</p>'
+   +'<button class="b sec pf-more" data-id="'+id+'">القطاعات وأكوادها</button>'
+   +(br.src?' <a class="mut" style="font-size:12px" href="'+br.src+'" target="_blank" rel="noopener">دليل الشركة</a>':'')
+   +'</div></div>'
+   +'<div class="pf-detail hide" id="pfd-'+id.replace(/[^A-Za-z0-9]/g,"_")+'"><table style="margin-top:10px"><thead><tr><th>القطاع</th><th>الكود</th><th>وظيفته</th></tr></thead><tbody>'+rows+'</tbody></table>'
+   +'<p class="mut" style="font-size:11.5px;margin:6px 0 0">الأكواد دي بتتكتب مرة واحدة وبتتحفظ على جهازك.</p></div>'
+   +'</div>';
+}
+
+function pfList(){
+  const list=document.getElementById("pfList");if(!list)return;
+  const q=(document.getElementById("pfQ")||{}).value||"";
+  const fam=(document.getElementById("pfFam")||{}).value||"الكل";
+  const brd=(document.getElementById("pfBrand")||{}).value||"الكل";
+  const qq=q.trim().toLowerCase();
+  let out="";
+  PROF_BRANDS.forEach(b=>{
+    if(brd!=="الكل"&&b.id!==brd)return;
+    const rows=PROF.filter(s=>s.b===b.id&&(fam==="الكل"||s.f===fam));
+    let cards="";
+    rows.forEach(s=>{
+      const id=pfId(s);
+      const hay=(s.n+" "+s.f+" "+s.u+" "+Object.values(pfO(id).codes||{}).join(" ")).toLowerCase();
+      if(qq&&hay.indexOf(qq)<0)return;
+      cards+=pfCard(s);
+    });
+    if(!cards)return;
+    out+='<div class="card" style="background:#fffdf6"><h2 style="margin:0 0 2px">'+esc(b.n)+'</h2><p class="mut" style="font-size:12.5px;margin:0">'+rows.length+' قطاع في الكتالوج</p></div>'+cards;
+  });
+  if(!out)out='<div class="card"><p class="mut">مفيش نتايج. جرّب كلمة تانية أو غيّر الفلتر.</p></div>';
+  list.innerHTML=out;
+}
+
+function renderProf(){
+  const sec=document.getElementById("t-prof");if(!sec)return;
+  if(!sec.dataset.built){
+    const fams=["الكل","سحاب","مفصلي","كرتن وول","سلك","شيش","كاسرات","معارض"];
+    let opts="";fams.forEach(f=>{opts+='<option>'+f+'</option>'});
+    let bopts='<option>الكل</option>';PROF_BRANDS.forEach(b=>{bopts+='<option value="'+b.id+'">'+esc(b.n)+'</option>'});
+    sec.innerHTML='<div class="card"><h2 style="margin:0 0 6px">كتالوج القطاعات</h2>'
+     +'<p class="mut" style="font-size:13px;margin:0 0 10px">كل قطاع في السوق المصري بنوعه وعمقه وأقصى زجاج ووزن ضلفة، وجانبه مقطع تخطيطي. العمق والزجاج منشورين من الشركة؛ أكواد القطاعات ووزن المتر بتتكتب من كتالوج الشركة أو كراسة الورشة وبتتحفظ على جهازك.</p>'
+     +'<div class="grid" style="grid-template-columns:1fr 1fr;gap:8px">'
+     +'<div class="f"><label for="pfQ">ابحث</label><input id="pfQ" type="search" placeholder="جامبو، تانجو، PS، مفصلي، M14600..."></div>'
+     +'<div class="f"><label for="pfFam">النوع</label><select id="pfFam">'+opts+'</select></div>'
+     +'<div class="f" style="grid-column:1/-1"><label for="pfBrand">الشركة</label><select id="pfBrand">'+bopts+'</select></div>'
+     +'</div></div><div id="pfList"></div>';
+    sec.dataset.built="1";
+  }
+  pfList();
+}
+
+function renderAcc(){
+  const sec=document.getElementById("t-acc");if(!sec)return;
+  if(!sec.dataset.built){
+    sec.innerHTML='<div class="card"><h2 style="margin:0 0 6px">كتالوج الإكسسوارات</h2>'
+     +'<p class="mut" style="font-size:13px;margin:0 0 10px">كل إكسسوار في الوميتال: اسمه في السوق، وظيفته، بيتحط فين، والماركات المعروفة. العدد لكل ضلفة أو وحدة قابل للتعديل وبيتحفظ.</p>'
+     +'<div class="f"><label for="acQ">ابحث</label><input id="acQ" type="search" placeholder="عجل، كالون، كاوتش، فرش، زوايا، سلك..."></div></div><div id="acList"></div>';
+    sec.dataset.built="1";
+  }
+  acList();
+}
+
+function acList(){
+  const list=document.getElementById("acList");if(!list)return;
+  const q=((document.getElementById("acQ")||{}).value||"").trim().toLowerCase();
+  const groups={};
+  ACC.forEach(a=>{(groups[a[0]]=groups[a[0]]||[]).push(a)});
+  let out="";
+  Object.keys(groups).forEach(g=>{
+    let rows="";
+    groups[g].forEach(a=>{
+      const key=g+"|"+a[1];
+      const hay=(a.join(" ")).toLowerCase();
+      if(q&&hay.indexOf(q)<0)return;
+      const qv=(ACED[key]===undefined?a[6]:ACED[key]);
+      rows+='<tr><td><b>'+esc(a[1])+'</b><div class="mut" style="font-size:11.5px">'+esc(a[2])+'</div></td>'
+        +'<td style="font-size:12.5px">'+esc(a[3])+'</td>'
+        +'<td style="font-size:12.5px">'+esc(a[4])+'</td>'
+        +'<td style="font-size:11.5px" class="mut">'+esc(a[5])+'</td>'
+        +'<td><input class="ac-in" data-key="'+key+'" value="'+esc(qv)+'" style="width:86px;font-size:12px"></td></tr>';
+    });
+    if(!rows)return;
+    out+='<div class="card"><h3 style="margin:0 0 6px">'+esc(g)+'</h3><div class="scroll"><table><thead><tr><th>الإكسسوار</th><th>وظيفته</th><th>بيتحط فين</th><th>ماركات</th><th>العدد</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+  });
+  if(!out)out='<div class="card"><p class="mut">مفيش نتايج.</p></div>';
+  list.innerHTML=out;
+}
+
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.id==="pfQ"||t.id==="pfFam"||t.id==="pfBrand"){pfList();return}
+  if(t.id==="acQ"){acList();return}
+  if(t.classList&&t.classList.contains("pf-in")){
+    const id=t.dataset.id,f=t.dataset.pf;
+    if(f==="code"){const o=PFED[id]||(PFED[id]={});o.codes=o.codes||{};o.codes[t.dataset.role]=t.value.trim();pfSave();return}
+    const o=PFED[id]||(PFED[id]={});o[f]=t.value.trim();pfSave();
+    if(f==="dn"||f==="d"||f==="g"){const card=t.closest(".pf-card");if(card){const i=PROF.findIndex(s=>pfId(s)===id);if(i>=0){const tmp=document.createElement("div");tmp.innerHTML=pfCard(PROF[i]);card.innerHTML=tmp.firstChild.innerHTML}}}
+    return;
+  }
+  if(t.classList&&t.classList.contains("ac-in")){ACED[t.dataset.key]=t.value.trim();acSave();return}
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="pfFam"||t.id==="pfBrand")pfList();
+});
+document.addEventListener("click",e=>{
+  const t=e.target;
+  if(t.classList&&t.classList.contains("pf-more")){
+    const d=document.getElementById("pfd-"+t.dataset.id.replace(/[^A-Za-z0-9]/g,"_"));
+    if(d){d.classList.toggle("hide");t.textContent=d.classList.contains("hide")?"القطاعات وأكوادها":"إخفاء القطاعات"}
+  }
+});
+</script>
 </body>
 </html>
+
 

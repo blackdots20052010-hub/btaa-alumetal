@@ -184,6 +184,7 @@ body.workshop .lead-cust{display:none}
 <button data-t="ded">التخصيمات</button>
 <button data-t="cat">الكتالوج</button><button data-t="prof">القطاعات</button><button data-t="acc">الإكسسوارات</button><button data-t="kit">استيراد من المصمم</button>
 <button data-t="lib">مكتبة القطاعات</button>
+<button data-t="mine">مشاريعي</button>
 <button data-t="set">الإعدادات</button>
 <button data-t="need">المطلوب</button>
 </nav>
@@ -204,6 +205,7 @@ body.workshop .lead-cust{display:none}
 <section id="t-ded" class="hide"></section>
 <section id="t-cat" class="hide"></section><section id="t-prof" class="hide"></section><section id="t-acc" class="hide"></section><section id="t-kit" class="hide"></section>
 <section id="t-lib" class="hide"></section>
+<section id="t-mine" class="hide"></section>
 <section id="t-set" class="hide"></section>
 <section id="t-need" class="hide"></section>
 </main>
@@ -536,8 +538,8 @@ document.addEventListener("click",e=>{
   const t=e.target;
   if(t.matches("nav button")){
     document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b===t));
-    ["cust","calc","sheets","bars","ded","cat","prof","acc","kit","lib","set","need"].forEach(k=>{const el=document.getElementById("t-"+k);if(el)el.classList.toggle("hide",k!==t.dataset.t)});
-    if(t.dataset.t==="cust")renderCust();if(t.dataset.t==="cat")renderCat();if(t.dataset.t==="prof")renderProf();if(t.dataset.t==="acc")renderAcc();if(t.dataset.t==="kit")renderKit();if(t.dataset.t==="lib")renderLib();if(t.dataset.t==="set")renderSet();if(t.dataset.t==="need")renderNeed();
+    ["cust","calc","sheets","bars","ded","cat","prof","acc","kit","lib","mine","set","need"].forEach(k=>{const el=document.getElementById("t-"+k);if(el)el.classList.toggle("hide",k!==t.dataset.t)});
+    if(t.dataset.t==="cust")renderCust();if(t.dataset.t==="cat")renderCat();if(t.dataset.t==="prof")renderProf();if(t.dataset.t==="acc")renderAcc();if(t.dataset.t==="kit")renderKit();if(t.dataset.t==="lib")renderLib();if(t.dataset.t==="mine")renderMine();if(t.dataset.t==="set")renderSet();if(t.dataset.t==="need")renderNeed();
     if(t.dataset.t==="calc"){renderLines();renderResults()}
     if(window.__renderTab)window.__renderTab(t.dataset.t);
     return}
@@ -1583,7 +1585,9 @@ window.addEventListener("message",function(e){
   if(!d)return;
   if(typeof d==="string"){try{d=JSON.parse(d)}catch(x){return}}
   if(!d||typeof d!=="object")return;
+  if(typeof d.type==="string"&&d.type.indexOf("btaa-")===0)return;   /* ردود الحاسبة نفسها */
   const payload=(d.units?d:(d.data&&d.data.units?d.data:null));
+  if(!payload||!Array.isArray(payload.units))return;
   if(!payload)return;
   const r=kitParse(JSON.stringify(payload));
   if(r.err){
@@ -1607,6 +1611,256 @@ try{
   if(window.opener&&window.opener!==window)window.opener.postMessage({type:"btaa-calc-ready"},location.origin);
   if(window.parent&&window.parent!==window)window.parent.postMessage({type:"btaa-calc-ready"},location.origin);
 }catch(e){}
+</script>
+
+<script>
+/* ===== إعدادات جوجل وفايربيز — تتحط هنا أول ما توصل من الكونسول ===== */
+window.BTAA_CFG = {
+  googleClientId: "",              /* ...apps.googleusercontent.com */
+  firebase: {                      /* firebaseConfig كامل */
+    apiKey: "", authDomain: "", projectId: "", storageBucket: "",
+    messagingSenderId: "", appId: ""
+  }
+};
+</script>
+
+<script>
+/* ============ حساب المستخدم (تسجيل بجوجل) + مشاريعي ============ */
+(function(){
+const A_KEY="btaa-auth-v1", M_KEY="btaa-mine-v1";
+const CFG=window.BTAA_CFG||{};
+const FBCFG=CFG.firebase||{};
+const hasFB=!!(FBCFG.apiKey&&FBCFG.projectId);
+const hasG=!!CFG.googleClientId;
+let USER=null,FB=null,DB=null;
+
+function ls(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function jwt(t){
+  try{
+    const b=t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");
+    const bin=atob(b),arr=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(arr));
+  }catch(e){return null}
+}
+function loadScript(src){
+  return new Promise(function(res,rej){
+    const s=document.createElement("script");s.src=src;s.async=true;
+    s.onload=function(){res()};s.onerror=function(){rej(new Error(src))};
+    document.head.appendChild(s);
+  });
+}
+function fbInit(){
+  if(FB)return Promise.resolve(FB);
+  return loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js")
+   .then(function(){return loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js")})
+   .then(function(){return loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js")})
+   .then(function(){
+     if(!firebase.apps.length)firebase.initializeApp(FBCFG);
+     FB=firebase;DB=firebase.firestore();return FB;
+   });
+}
+function mode(){return hasFB?"cloud":"local"}
+function modeText(){return hasFB?"على حساب جوجل (Firestore)":"على الجهاز"}
+
+/* ---------- بوابة الدخول ---------- */
+function gateShow(){
+  let g=document.getElementById("gGate");
+  if(!g){
+    g=document.createElement("div");g.id="gGate";
+    g.style.cssText="position:fixed;inset:0;background:#faf9f6;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px";
+    g.innerHTML='<div style="max-width:420px;width:100%;background:#fff;border:1px solid #e6e2d8;border-radius:16px;padding:26px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.08)">'
+      +'<div style="font-weight:800;font-size:20px;margin-bottom:6px">بتاع الوميتال</div>'
+      +'<div style="color:#6b6b6b;font-size:14px;margin-bottom:18px">ادخل بحساب جوجل عشان مشاريعك تتحفظ على حسابك وتفتحها من أي جهاز.</div>'
+      +'<div id="gbtn" style="display:flex;justify-content:center"></div>'
+      +'<div id="gMsg" style="color:#b3261e;font-size:13px;margin-top:12px;min-height:18px"></div></div>';
+    document.body.appendChild(g);
+  }
+  g.style.display="flex";
+}
+function gateHide(){const g=document.getElementById("gGate");if(g)g.style.display="none"}
+function gateMsg(t){const m=document.getElementById("gMsg");if(m)m.textContent=t}
+
+function chip(){
+  let el=document.getElementById("gUser");
+  const host=document.getElementById("whoName");
+  if(!host)return;
+  if(!el){el=document.createElement("span");el.id="gUser";host.parentNode.insertBefore(el,host.nextSibling)}
+  el.style.cssText="font-size:12px;color:#6b6b6b;margin-inline-start:8px";
+  if(USER&&USER.email){
+    el.innerHTML=esc(USER.name||USER.email)+' · <a href="#" id="gOut" style="color:#b8860b;text-decoration:none">خروج</a>';
+    const o=document.getElementById("gOut");
+    if(o)o.addEventListener("click",function(e){e.preventDefault();signOut()});
+  }else{
+    el.textContent=hasG?"":"(التسجيل بجوجل لسه متفعّلش)";
+  }
+}
+function signOut(){
+  try{if(FB&&FB.auth)FB.auth().signOut()}catch(e){}
+  USER=null;lsSet(A_KEY,null);chip();
+  if(hasG)gateShow();else renderMine();
+}
+
+function onCred(resp){
+  const p=jwt(resp.credential)||{};
+  if(!hasFB){
+    USER={uid:p.sub,name:p.name||"",email:p.email||"",photo:p.picture||""};
+    lsSet(A_KEY,USER);gateHide();chip();renderMine();return;
+  }
+  fbInit().then(function(){
+    const cred=FB.auth.GoogleAuthProvider.credential(resp.credential);
+    return FB.auth().signInWithCredential(cred);
+  }).then(function(){
+    const u=FB.auth().currentUser||{};
+    USER={uid:u.uid||p.sub,name:p.name||u.displayName||"",email:p.email||u.email||"",photo:p.picture||""};
+    lsSet(A_KEY,USER);gateHide();chip();renderMine();
+  }).catch(function(){gateMsg("الدخول محتاج يتأكد. جرّب تاني.")});
+}
+
+function startAuth(){
+  if(!hasG){chip();return}
+  const saved=ls(A_KEY);
+  if(!hasFB&&saved&&saved.email){USER=saved;chip();return}
+  gateShow();
+  if(hasFB){
+    fbInit().then(function(){
+      FB.auth().onAuthStateChanged(function(u){
+        if(u){
+          USER={uid:u.uid,name:u.displayName||"",email:u.email||"",photo:u.photoURL||""};
+          lsSet(A_KEY,USER);gateHide();chip();
+          const sec=document.getElementById("t-mine");
+          if(sec&&!sec.classList.contains("hide"))renderMine();
+        }
+      });
+    }).catch(function(){gateMsg("مقدرتش أحمّل فايربيز — اتأكد من الاتصال بالنت.")});
+  }
+  loadScript("https://accounts.google.com/gsi/client").then(function(){
+    if(!window.google||!google.accounts){gateMsg("مقدرتش أحمّل تسجيل جوجل.");return}
+    google.accounts.id.initialize({client_id:CFG.googleClientId,callback:onCred});
+    const b=document.getElementById("gbtn");
+    if(b)google.accounts.id.renderButton(b,{theme:"filled_blue",size:"large",text:"signin_with",locale:"ar",width:280});
+  }).catch(function(){gateMsg("مقدرتش أحمّل تسجيل جوجل.")});
+}
+
+/* ---------- التخزين: محلي أو Firestore ---------- */
+function localList(){const a=ls(M_KEY);return Array.isArray(a)?a:[]}
+function summary(){
+  let pieces=0,mm=0,bars=0;
+  try{
+    const A=kitCalc();
+    A.groups.forEach(function(g){
+      g.items.forEach(function(i){pieces+=i.count});
+      mm+=g.total;bars+=g.opt.bars.length;
+    });
+  }catch(e){}
+  return {pieces:pieces,metres:Math.round(mm/10)/100,bars:bars,units:(KIT.units||[]).length};
+}
+function currentProject(){
+  const S=summary();
+  return {name:(document.getElementById("mineName")||{}).value||KIT.project||"مشروع",
+    saved_at:Date.now(),owner:(USER&&USER.email)||"",units:S.units,pieces:S.pieces,
+    metres:S.metres,bars:S.bars,
+    kit:{project:KIT.project,units:KIT.units,w:KIT.w||{}}};
+}
+function mineSave(){
+  const rec=currentProject();
+  rec.name=(rec.name||"").trim()||"مشروع";
+  if(!(KIT.units||[]).length){mineMsg('<div class="banner bad">مفيش تصميم محمّل عشان يتحفظ. استورد تصميم الأول.</div>');return}
+  if(!hasFB){
+    const a=localList();rec.id="p"+rec.saved_at;a.unshift(rec);lsSet(M_KEY,a.slice(0,200));
+    mineMsg('<div class="banner ok">اتحفظ على الجهاز: '+esc(rec.name)+'</div>');renderMine();return;
+  }
+  fbInit().then(function(){
+    const u=FB.auth().currentUser;
+    if(!u)throw new Error("no-user");
+    rec.uid=u.uid;
+    return DB.collection("users").doc(u.uid).collection("projects").doc("p"+rec.saved_at).set(rec);
+  }).then(function(){
+    mineMsg('<div class="banner ok">اتحفظ على حسابك: '+esc(rec.name)+'</div>');renderMine();
+  }).catch(function(){mineMsg('<div class="banner bad">الحفظ على الحساب فشل. جرّب تاني.</div>')});
+}
+function mineList(){
+  if(!hasFB)return Promise.resolve(localList());
+  return fbInit().then(function(){
+    const u=FB.auth().currentUser;
+    if(!u)return [];
+    return DB.collection("users").doc(u.uid).collection("projects").orderBy("saved_at","desc").limit(100).get()
+      .then(function(q){const out=[];q.forEach(function(d){const o=d.data()||{};o.id=d.id;out.push(o)});return out});
+  }).catch(function(){return []});
+}
+function mineOpen(id){
+  mineList().then(function(a){
+    const r=a.filter(function(x){return x.id===id})[0];
+    if(!r||!r.kit)return;
+    KIT.project=r.kit.project||r.name||"";
+    KIT.units=r.kit.units||[];
+    KIT.w=r.kit.w||{};
+    kitSave();try{klSync()}catch(e){}
+    const b=document.querySelector('[data-t="kit"]');if(b)b.click();
+    try{kitOut()}catch(e){}
+  });
+}
+function mineDel(id){
+  if(!confirm("تحذف المشروع ده؟"))return;
+  if(!hasFB){
+    const a=localList().filter(function(x){return x.id!==id});lsSet(M_KEY,a);renderMine();return;
+  }
+  fbInit().then(function(){
+    const u=FB.auth().currentUser;if(!u)return;
+    return DB.collection("users").doc(u.uid).collection("projects").doc(id).delete();
+  }).then(function(){renderMine()}).catch(function(){mineMsg('<div class="banner bad">الحذف فشل.</div>')});
+}
+function mineMsg(h){const m=document.getElementById("mineMsg");if(m)m.innerHTML=h}
+
+function fmtDate(t){
+  try{return new Date(t).toLocaleString("ar-EG",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}
+  catch(e){return ""}
+}
+function renderMine(){
+  const sec=document.getElementById("t-mine");if(!sec)return;
+  if(!sec.dataset.built){
+    sec.innerHTML='<div class="card noprint"><h2 style="margin:0 0 6px">مشاريعي</h2>'
+     +'<p class="mut" style="font-size:13px;margin:0 0 10px" id="mineMode"></p>'
+     +'<div class="row" style="gap:8px;align-items:flex-end"><div style="flex:1"><label for="mineName">اسم المشروع</label>'
+     +'<input id="mineName" placeholder="مثال: مطبخ-الرصافة"></div>'
+     +'<button class="b" id="mineSave">حفظ المشروع الحالي</button>'
+     +'<button class="b sec" id="mineRefresh">تحديث</button></div>'
+     +'<div id="mineMsg" style="margin-top:8px"></div></div><div id="mineList"></div>';
+    sec.dataset.built="1";
+    document.getElementById("mineSave").addEventListener("click",mineSave);
+    document.getElementById("mineRefresh").addEventListener("click",renderMine);
+    const nm=document.getElementById("mineName");
+    if(nm)nm.value=KIT.project||"";
+  }
+  const md=document.getElementById("mineMode");
+  if(md)md.textContent="التخزين: "+modeText()+(USER&&USER.email?(" · الحساب: "+USER.email):" · مفيش حساب مسجّل");
+  const box=document.getElementById("mineList");if(!box)return;
+  box.innerHTML='<div class="card"><p class="mut" style="margin:0">بيحمّل…</p></div>';
+  mineList().then(function(a){
+    if(!a.length){box.innerHTML='<div class="card"><p class="mut" style="margin:0">مفيش مشاريع محفوظة لسه. حمّل تصميم واضغط «حفظ المشروع الحالي».</p></div>';return}
+    box.innerHTML=a.map(function(r){
+      return '<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px">'
+       +'<div><div style="font-weight:700">'+esc(r.name||"مشروع")+'</div>'
+       +'<div class="mut" style="font-size:12px">'+esc(fmtDate(r.saved_at))+' · '+esc(String(r.units||0))+' وحدة · '+esc(String(r.pieces||0))+' قطعة · '+esc(String(r.metres||0))+' م · '+esc(String(r.bars||0))+' عود</div></div>'
+       +'<div class="row" style="gap:6px"><button class="b sm" data-mopen="'+esc(r.id)+'">فتح</button>'
+       +'<button class="b red sm" data-mdel="'+esc(r.id)+'">حذف</button></div></div></div>';
+    }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll("[data-mopen]"),function(b){b.addEventListener("click",function(){mineOpen(b.dataset.mopen)})});
+    Array.prototype.forEach.call(box.querySelectorAll("[data-mdel]"),function(b){b.addEventListener("click",function(){mineDel(b.dataset.mdel)})});
+  });
+}
+window.renderMine=renderMine;
+
+/* ---------- تشغيل ---------- */
+(function init(){
+  const saved=ls(A_KEY);
+  if(saved&&saved.email)USER=saved;
+  if(document.body.classList.contains("workshop"))startAuth();else chip();
+  const old=window.__renderTab;
+  window.__renderTab=function(t){if(typeof old==="function")old(t);if(t==="mine")renderMine();if(t==="kit"){const nm=document.getElementById("mineName");if(nm&&!nm.value)nm.value=KIT.project||""}};
+})();
+})();
 </script>
 </body>
 </html>

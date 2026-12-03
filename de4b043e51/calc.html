@@ -142,7 +142,7 @@ body{background:#fff}.card{border:0;padding:0;margin-bottom:10px}main{padding:0}
 /* ===== modes: customer (default) / workshop ===== */
 #enterW{display:none}
 body:not(.workshop) #enterW{display:inline-block}
-body:not(.workshop) #logout,body:not(.workshop) #whoName{display:none}
+#whoName{display:none!important}
 body:not(.workshop) nav.am-tabs button:not([data-t="cust"]){display:none}
 .kick-ws,.lead-ws{display:none}
 body.workshop .kick-ws{display:inline-block}
@@ -988,6 +988,7 @@ function renderCust(){
       +'<p style="color:var(--mut);font-size:13.5px;margin:0 0 12px">اكتب مقاس الفتحة بالسنتيمتر واختار الزجاج. الرقم تقديري، والسعر النهائي بعد المعاينة.</p>'
       +'<div class="row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
       +'<div class="f"><label for="cuType">نوع الطلب</label><select id="cuType"><option>شباك</option><option>باب</option><option>مطبخ</option><option>سواتر / قواطيع</option><option>واجهة محل</option></select></div>'
+      +'<div class="f"><label for="cuSector">القطاع</label><select id="cuSector"></select></div>'
       +'<div class="f"><label for="cuLeaves">عدد الضلف</label><select id="cuLeaves"><option value="1">ضلفة واحدة</option><option value="2" selected>2 ضلفة</option><option value="3">3 ضلفة</option><option value="4">4 ضلفة</option></select></div>'
       +'<div class="f"><label for="cuW">العرض (سم)</label><input id="cuW" type="number" inputmode="decimal" min="20" value="120"></div>'
       +'<div class="f"><label for="cuH">الارتفاع (سم)</label><input id="cuH" type="number" inputmode="decimal" min="20" value="120"></div>'
@@ -997,6 +998,10 @@ function renderCust(){
       +'</div></div><div id="cuOut"></div>';
     const gs=document.getElementById("cuGlass"); S.glass.forEach(g=>{const o=document.createElement("option");o.textContent=g;gs.appendChild(o)});
     const cs=document.getElementById("cuColor"); S.colors.forEach(c=>{const o=document.createElement("option");o.textContent=c;cs.appendChild(o)});
+    const ss=document.getElementById("cuSector");
+    if(ss){S.lib.forEach(sy=>{const o=document.createElement("option");o.value=sy.id;o.textContent=sy.name+(sy.brand?" — "+sy.brand:"");ss.appendChild(o)});
+      const want=S.lib.find(x=>String(x.n)===String((document.getElementById("cuLeaves")||{}).value));
+      if(want)ss.value=want.id;}
     sec.dataset.built="1";
   }
   cuOut();
@@ -1008,15 +1013,29 @@ function cuOut(){
   const area=ok?(w*h/10000):0;
   const glassArea=ok?(Math.max(0,(w-10))*Math.max(0,(h-10))/10000):0; /* تقديري للفتحة ناقص الحلق */
   const title=st.type+" "+(st.leaves==="1"?"ضلفة واحدة":"جرار "+st.leaves+" ضلفة");
+  const sid=(document.getElementById("cuSector")||{}).value||"";
+  const sysx=sid?S.lib.find(x=>x.id===sid):null;
+  let cut=null;
+  if(sysx&&ok){try{cut=calcLine({sys:sid,w:Math.round(w*10),h:Math.round(h*10),qty:st.qty,color:st.color,glass:st.glass,type:st.type})}catch(e){cut=null}}
+  const cm=v=>v==null?"غير معروف":(Math.round(v/10*10)/10);
+  let cutRows="";
+  if(sysx&&ok){
+    const sw=cut&&cut.ded.find(d=>/عرض الضلفة/.test(d[0])),sh=cut&&cut.ded.find(d=>/ارتفاع الضلفة/.test(d[0]));
+    const g0=cut&&cut.glass&&cut.glass[0]?cut.glass[0]:null;
+    cutRows='<div class="cu-kv"><div>القطاع<b>'+esc(sysx.name)+'</b></div>'
+      +'<div>عدد الضلف<b>'+esc(String(sysx.n||"-"))+'</b></div>'
+      +'<div>مقاس الضلفة<bdi dir="ltr">'+(sw?cm(sw[1])+" × "+(sh?cm(sh[1]):"—"):"غير معروف")+' سم</bdi></div>'
+      +'<div>مقاس الزجاج<bdi dir="ltr">'+(g0?cm(g0.w)+" × "+cm(g0.h):"غير معروف")+' سم</bdi></div></div>';
+  }
   const msg="السلام عليكم، عايز أعرف السعر والتركيب: "+title+"، المقاس "+w+"×"+h+" سم، زجاج "+st.glass+"، لون "+st.color+"، العدد "+st.qty+".";
   box.innerHTML='<div class="card cu-res"><h3>'+esc(title)+'</h3>'
-   +(ok?'<div class="cu-kv"><div>المقاس<bdi dir="ltr">'+w+' × '+h+' سم</bdi></div><div>مساحة الفتحة<bdi dir="ltr">'+(Math.round(area*100)/100)+' م²</bdi></div><div>الزجاج<b>'+esc(st.glass)+'</b></div><div>اللون<b>'+esc(st.color)+'</b></div></div>'
+   +(ok?cutRows+'<div class="cu-kv"><div>المقاس<bdi dir="ltr">'+w+' × '+h+' سم</bdi></div><div>مساحة الفتحة<bdi dir="ltr">'+(Math.round(area*100)/100)+' م²</bdi></div><div>الزجاج<b>'+esc(st.glass)+'</b></div><div>اللون<b>'+esc(st.color)+'</b></div></div>'
        :'<p style="color:var(--bad)">اكتب العرض والارتفاع بالسنتيمتر.</p>')
    +'<a class="cu-wa" href="https://wa.me/'+WA_NUM+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">اطلب زيارة</a>'
    +'<p class="cu-note">ده تقدير مبدئي. المقاس النهائي والسعر بعد الرفع على المكان.</p></div>';
 }
-document.addEventListener("input",e=>{const t=e.target;if(t&&/^cu(Type|Leaves|W|H|Glass|Color|Qty)$/.test(t.id||""))cuOut()});
-document.addEventListener("change",e=>{const t=e.target;if(t&&/^cu(Type|Leaves|W|H|Glass|Color|Qty)$/.test(t.id||""))cuOut()});
+document.addEventListener("input",e=>{const t=e.target;if(t&&/^cu(Type|Leaves|W|H|Glass|Color|Qty|Sector)$/.test(t.id||""))cuOut()});
+document.addEventListener("change",e=>{const t=e.target;if(t&&/^cu(Type|Leaves|W|H|Glass|Color|Qty|Sector)$/.test(t.id||""))cuOut()});
 document.addEventListener("click",e=>{
   if(e.target.id==="enterW"){document.body.classList.add("gating");const gu=document.getElementById("gu");if(gu)gu.focus();return}
   if(e.target.id==="gateBack"){document.body.classList.remove("gating");return}
@@ -1765,7 +1784,7 @@ function chip(){
   if(!el){el=document.createElement("span");el.id="gUser";host.parentNode.insertBefore(el,host.nextSibling)}
   el.style.cssText="font-size:12px;color:#6b6b6b;margin-inline-start:8px";
   if(USER&&USER.email){
-    el.innerHTML=esc(USER.name||USER.email)+' · <a href="#" id="gOut" style="color:#b8860b;text-decoration:none">خروج</a>';
+    el.innerHTML='<a href="#" id="gOut" style="color:#b8860b;text-decoration:none">خروج</a>';
     const o=document.getElementById("gOut");
     if(o)o.addEventListener("click",function(e){e.preventDefault();signOut()});
   }else{
@@ -2158,6 +2177,19 @@ renderCust=function(){
   try{fillCustControls()}catch(e){}
 };
 try{fillCustControls();cuOut()}catch(e){}
+})();
+</script>
+<script>
+(function(){
+  function mk(){
+    if(document.getElementById("backSite"))return;
+    var a=document.createElement("a");a.id="backSite";
+    a.href="https://blackdots20052010-hub.github.io/btaa-alumetal/";
+    a.textContent="→ موقع الورشة";
+    a.style.cssText="position:fixed;top:10px;left:10px;z-index:100000;background:#fff;border:1px solid #e6e2d8;border-radius:99px;padding:9px 15px;font:700 13px/1 var(--font-head);color:#8a6d1f;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.08)";
+    document.body.appendChild(a);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mk);else mk();
 })();
 </script>
 </body>

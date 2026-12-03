@@ -880,6 +880,7 @@ function renderDed(){
   <div><label>الزجاج</label><select id="dxGlass">${S.glass.map(g=>`<option value="${esc(g)}"${g===DX.glass?" selected":""}>${esc(g)}</option>`).join("")}</select></div>
   <div><label>اللون</label><select id="dxColor">${S.colors.map(c=>`<option value="${esc(c)}"${c===DX.color?" selected":""}>${esc(c)}</option>`).join("")}</select></div></div>
   <div class="row" style="margin-top:10px"><button class="b sec sm" id="dxPrint">طباعة المثال</button></div></div>`;
+  h+=`<div class="banner bad">أرقام مؤقتة: كل التخصيمات هنا مبنية على مقاسات سوق عامة ومقاسات قياسية، مش من دفتر الورشة. راجع كل نظام وعدّل أرقامه واعتمدها؛ اللي مش معتمد بيفضل معلّم «مؤقت».</div>`;
 
   S.lib.forEach(sys=>{
     const L={label:"مثال",sys:sys.id,w:DX.w,h:DX.h,qty:1,color:DX.color,glass:DX.glass,type:"شباك"};
@@ -905,7 +906,19 @@ function renderDed(){
       ${r.glass.map(g=>`<tr><td>${esc(g.type)}</td><td class="n">${toD(g.w)}</td><td class="n">${toD(g.h)}</td><td class="n">${g.count}</td></tr>`).join("")}</table></div>`;
     if(r.acc.length)h+=`<h3>الإكسسوار</h3><div class="scroll"><table><tr><th>الصنف</th><th class="n">العدد</th></tr>
       ${r.acc.map(a=>`<tr><td>${esc(a.name)}</td><td class="n">${a.count}</td></tr>`).join("")}</table></div>`;
-    h+=`<div class="row" style="margin-top:10px"><button class="b sec sm" data-dxedit="${esc(sys.id)}">تعديل أرقام النظام</button></div></div>`;
+    const ttag=sys.verified?'<span class="tag v">معتمد</span>':'<span class="tag u">مؤقت — غير معتمد</span>';
+    h+=`<h3>أرقام النظام</h3>
+    <div class="grid">
+      <div><label>خصم الحلق من العرض (مم)</label><input inputmode="decimal" data-dxf="fdw" data-dxsys="${esc(sys.id)}" value="${sys.fdw!=null?fmtmm(sys.fdw):""}" placeholder="غير معروف"></div>
+      <div><label>خصم الحلق من الارتفاع (مم)</label><input inputmode="decimal" data-dxf="fdh" data-dxsys="${esc(sys.id)}" value="${sys.fdh!=null?fmtmm(sys.fdh):""}" placeholder="غير معروف"></div>
+      <div><label>طول العود (مم)</label><input inputmode="decimal" data-dxf="barLen" data-dxsys="${esc(sys.id)}" value="${sys.barLen!=null?fmtmm(sys.barLen):""}" placeholder="غير معروف"></div>
+      <div><label>وزن المتر (كجم/م)</label><input inputmode="decimal" data-dxf="kgPerM" data-dxsys="${esc(sys.id)}" value="${sys.kgPerM!=null?sys.kgPerM:""}" placeholder="غير معروف"></div>
+    </div>
+    <div class="row" style="margin-top:10px;gap:6px;align-items:center">
+      <button class="b sm" data-dxok="${esc(sys.id)}">اعتماد أرقام النظام</button>
+      <button class="b sec sm" data-dxedit="${esc(sys.id)}">فتح شاشة النظام كاملة</button>
+      <span class="mut">${ttag}</span>
+    </div></div>`;
   });
   el.innerHTML=h;
 }
@@ -915,10 +928,17 @@ document.addEventListener("change",e=>{
   if(t.id==="dxH"){DX.h=(num(t.value)||0)*U();dxSave();renderDed();return}
   if(t.id==="dxGlass"){DX.glass=t.value;dxSave();renderDed()}
   if(t.id==="dxColor"){DX.color=t.value;dxSave();renderDed()}
+  const xf=t.dataset&&t.dataset.dxf;
+  if(xf){const sy=sysById(t.dataset.dxsys);if(sy){
+    if(t.value===""){delete sy[xf]}
+    else{const v=parseFloat(t.value);if(isFinite(v)&&v>=0)sy[xf]=v}
+    sy.verified=false;save();renderDed();
+  }return}
 });
 document.addEventListener("click",e=>{
   const d=e.target.dataset||{};
   if(d.dxedit){libSel=d.dxedit;const b=document.querySelector('[data-t="lib"]');if(b)b.click();renderLib();return}
+  if(d.dxok){const sy=sysById(d.dxok);if(sy){sy.verified=true;save();renderDed()}return}
   if(e.target.id==="dxPrint"){window.print();return}
 });
 window.__renderTab=window.__renderTab||function(){};

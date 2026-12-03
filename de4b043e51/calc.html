@@ -182,7 +182,7 @@ body.workshop .lead-cust{display:none}
 <button data-t="sheets">الألواح</button>
 <button data-t="bars">قص الأعواد</button>
 <button data-t="ded">التخصيمات</button>
-<button data-t="cat">الكتالوج</button><button data-t="prof">القطاعات</button><button data-t="acc">الإكسسوارات</button>
+<button data-t="cat">الكتالوج</button><button data-t="prof">القطاعات</button><button data-t="acc">الإكسسوارات</button><button data-t="kit">استيراد من المصمم</button>
 <button data-t="lib">مكتبة القطاعات</button>
 <button data-t="set">الإعدادات</button>
 <button data-t="need">المطلوب</button>
@@ -202,7 +202,7 @@ body.workshop .lead-cust{display:none}
 <section id="t-sheets" class="hide"></section>
 <section id="t-bars" class="hide"></section>
 <section id="t-ded" class="hide"></section>
-<section id="t-cat" class="hide"></section><section id="t-prof" class="hide"></section><section id="t-acc" class="hide"></section>
+<section id="t-cat" class="hide"></section><section id="t-prof" class="hide"></section><section id="t-acc" class="hide"></section><section id="t-kit" class="hide"></section>
 <section id="t-lib" class="hide"></section>
 <section id="t-set" class="hide"></section>
 <section id="t-need" class="hide"></section>
@@ -536,8 +536,8 @@ document.addEventListener("click",e=>{
   const t=e.target;
   if(t.matches("nav button")){
     document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b===t));
-    ["cust","calc","sheets","bars","ded","cat","prof","acc","lib","set","need"].forEach(k=>{const el=document.getElementById("t-"+k);if(el)el.classList.toggle("hide",k!==t.dataset.t)});
-    if(t.dataset.t==="cust")renderCust();if(t.dataset.t==="cat")renderCat();if(t.dataset.t==="prof")renderProf();if(t.dataset.t==="acc")renderAcc();if(t.dataset.t==="lib")renderLib();if(t.dataset.t==="set")renderSet();if(t.dataset.t==="need")renderNeed();
+    ["cust","calc","sheets","bars","ded","cat","prof","acc","kit","lib","set","need"].forEach(k=>{const el=document.getElementById("t-"+k);if(el)el.classList.toggle("hide",k!==t.dataset.t)});
+    if(t.dataset.t==="cust")renderCust();if(t.dataset.t==="cat")renderCat();if(t.dataset.t==="prof")renderProf();if(t.dataset.t==="acc")renderAcc();if(t.dataset.t==="kit")renderKit();if(t.dataset.t==="lib")renderLib();if(t.dataset.t==="set")renderSet();if(t.dataset.t==="need")renderNeed();
     if(t.dataset.t==="calc"){renderLines();renderResults()}
     if(window.__renderTab)window.__renderTab(t.dataset.t);
     return}
@@ -1187,6 +1187,149 @@ document.addEventListener("click",e=>{
   if(t.classList&&t.classList.contains("pf-more")){
     const d=document.getElementById("pfd-"+t.dataset.id.replace(/[^A-Za-z0-9]/g,"_"));
     if(d){d.classList.toggle("hide");t.textContent=d.classList.contains("hide")?"القطاعات وأكوادها":"إخفاء القطاعات"}
+  }
+});
+</script>
+<script>
+/* ================= استيراد من المصمم (المطبخ) ================= */
+const KIT_KEY="btaa-kit-v1";
+let KIT={project:"",units:[],w:{},codes:{}};
+try{const st=JSON.parse(localStorage.getItem(KIT_KEY));if(st&&st.units){KIT=st;KIT.w=KIT.w||{};KIT.codes=KIT.codes||{}}}catch(e){}
+function kitSave(){try{localStorage.setItem(KIT_KEY,JSON.stringify(KIT))}catch(e){}}
+function kitMsg(h){const e=document.getElementById("kitMsg");if(e)e.innerHTML=h||""}
+function kitM(mm){return (mm/1000).toFixed(2)}
+function kitParse(txt){
+  let d;
+  try{d=JSON.parse(txt)}catch(e){return {err:"النص مش JSON صحيح: "+e.message}}
+  if(!d||!Array.isArray(d.units))return {err:"الملف لازم يكون فيه units (لستة وحدات)."}
+  const units=[];
+  for(let i=0;i<d.units.length;i++){
+    const u=d.units[i];
+    if(!u||!Array.isArray(u.pieces))return {err:"الوحدة رقم "+(i+1)+" مفيهاش pieces."};
+    const pieces=[];
+    for(let j=0;j<u.pieces.length;j++){
+      const p=u.pieces[j]||{};
+      const len=Number(p.length_mm),q=Math.floor(Number(p.qty));
+      if(!p.profile||!isFinite(len)||len<=0||!(q>0))return {err:"قطعة ناقصة في الوحدة "+(i+1)+": لازم profile و length_mm و qty."};
+      pieces.push({profile:String(p.profile).trim(),code:String(p.code||"").trim(),len:len,qty:q});
+    }
+    units.push({unit:String(u.unit||("وحدة "+(i+1))),type:String(u.type||""),color:String(u.color||"أبيض"),pieces:pieces});
+  }
+  return {project:String(d.project||"مشروع"),units:units};
+}
+function kitImport(){
+  const ta=document.getElementById("kitPaste");
+  const r=kitParse((ta&&ta.value)||"");
+  if(r.err){kitMsg('<div class="banner bad">'+esc(r.err)+'</div>');return}
+  KIT.project=r.project;KIT.units=r.units;
+  KIT.codes=KIT.codes||{};
+  kitSave();kitMsg('<div class="banner ok">تم الاستيراد: '+r.units.length+' وحدة.</div>');kitOut();
+}
+function kitExample(){
+  const ex={project:"مطبخ-1",units:[{unit:"وحدة 1",type:"سفلية",color:"أبيض",pieces:[{profile:"H-45",code:"",length_mm:720,qty:2},{profile:"S-19",code:"",length_mm:560,qty:4}]}]};
+  const ta=document.getElementById("kitPaste");if(ta)ta.value=JSON.stringify(ex,null,1);
+  kitMsg("");
+}
+function kitClear(){
+  KIT={project:"",units:[],w:KIT.w||{},codes:{}};kitSave();
+  const ta=document.getElementById("kitPaste");if(ta)ta.value="";
+  kitMsg("");kitOut();
+}
+function kitCalc(){
+  const g={};
+  KIT.units.forEach(u=>{
+    (u.pieces||[]).forEach(p=>{
+      const k=p.profile+"||"+u.color;
+      const G=g[k]||(g[k]={profile:p.profile,color:u.color,items:{},units:[]});
+      const ik=p.len.toFixed(2);
+      const it=G.items[ik]||(G.items[ik]={len:p.len,count:0,where:{}});
+      it.count+=p.qty;it.where[u.unit]=1;
+      if(G.units.indexOf(u.unit)<0)G.units.push(u.unit);
+      if(p.code&&!KIT.codes[p.profile]){KIT.codes[p.profile]=p.code}
+    });
+  });
+  const bar=S.set.bar,kerf=S.set.kerf,trim=S.set.trim;
+  const groups=Object.keys(g).map(k=>{
+    const G=g[k];
+    const items=Object.keys(G.items).map(x=>G.items[x]).sort((a,b)=>b.len-a.len);
+    const lens=[];
+    items.forEach(i=>{for(let c=0;c<i.count;c++)lens.push(i.len)});
+    const opt=optimise(lens,bar,kerf,trim);
+    const total=lens.reduce((a,x)=>a+x,0);
+    const bought=opt.bars.length*bar;
+    return {profile:G.profile,color:G.color,items:items,units:G.units,opt:opt,total:total,bought:bought,waste:bought-total};
+  }).sort((a,b)=>(a.profile+a.color).localeCompare(b.profile+b.color,"ar"));
+  return {groups:groups,bar:bar,kerf:kerf,trim:trim};
+}
+function kitOut(){
+  const box=document.getElementById("kitOut");if(!box)return;
+  if(!KIT.units.length){box.innerHTML='<div class="card"><p class="mut" style="margin:0">لسه مفيش تصميم مستورد. الزق JSON من المصمم أو ارفع الملف.</p></div>';return}
+  const A=kitCalc(),gs=A.groups;
+  let pieces=0,metres=0,bars=0,bought=0;
+  gs.forEach(g=>{pieces+=g.items.reduce((a,i)=>a+i.count,0);metres+=g.total;bars+=g.opt.bars.length;bought+=g.bought});
+  const waste=bought-metres;
+  const wsum=gs.reduce((a,g)=>a+(KIT.w[g.profile]?KIT.w[g.profile]*g.total/1000:0),0);
+  let h='<div class="card"><h2 style="margin:0 0 6px">'+esc(KIT.project||"مشروع")+'</h2>'
+   +'<div class="kv"><div>عدد الوحدات<b>'+KIT.units.length+'</b></div><div>عدد القطع<b>'+pieces+'</b></div>'
+   +'<div>إجمالي الأمتار<b>'+kitM(metres)+' م</b></div><div>عدد الأعواد<b>'+bars+'</b></div>'
+   +'<div>الهالك<b>'+(bought?(waste/bought*100).toFixed(1):"0")+'% · '+kitM(waste)+' م</b></div>'
+   +'<div>الوزن التقديري<b>'+(wsum?wsum.toFixed(1)+" كجم":"—")+'</b></div></div>'
+   +'<p class="mut" style="font-size:12px;margin:6px 0 0">عود '+kitM(A.bar)+' م · سُمك منشار '+A.kerf+' مم'+(A.trim?' · تشطيب '+A.trim+' مم من كل طرف':'')+'</p></div>';
+  gs.forEach(g=>{
+    const w=KIT.w[g.profile]||"";
+    const kg=w?w*g.total/1000:0;
+    h+='<div class="card"><h3 style="margin:0 0 6px">'+esc(g.profile)
+     +(KIT.codes[g.profile]?' <span class="mut" style="font-size:12px">كود '+esc(KIT.codes[g.profile])+'</span>':'')
+     +' <span class="tag">'+esc(g.color)+'</span></h3>'
+     +'<div class="kv"><div>إجمالي الأمتار<b>'+kitM(g.total)+' م</b></div><div>عدد القطع<b>'+g.items.reduce((a,i)=>a+i.count,0)+'</b></div>'
+     +'<div>الأعواد<b>'+g.opt.bars.length+'</b></div><div>الهالك<b>'+(g.bought?(g.waste/g.bought*100).toFixed(1):"0")+'% · '+kitM(g.waste)+' م</b></div></div>'
+     +'<div class="f" style="max-width:220px"><label>وزن المتر (كجم) — '+esc(g.profile)+'</label><input class="kit-w" data-p="'+esc(g.profile)+'" inputmode="decimal" value="'+esc(String(w))+'"></div>'
+     +(w?'<p class="mut" style="font-size:12.5px;margin:2px 0 8px">الوزن التقديري: <b>'+kg.toFixed(1)+' كجم</b></p>':'<p class="mut" style="font-size:12.5px;margin:2px 0 8px">اكتب وزن المتر يتحسب الوزن.</p>');
+    if(g.opt.over.length)h+='<div class="banner bad">فيه قطع أطول من العود: '+g.opt.over.map(x=>x).join("، ")+' مم</div>';
+    h+='<div class="scroll"><table><tr><th class="n">الطول (مم)</th><th class="n">العدد</th><th class="n">إجمالي (م)</th><th>في وحدات</th></tr>'
+     +g.items.map(i=>'<tr><td class="n"><b>'+i.len+'</b></td><td class="n">'+i.count+'</td><td class="n">'+kitM(i.len*i.count)+'</td><td class="mut">'+esc(Object.keys(i.where).join("، "))+'</td></tr>').join("")
+     +'</table></div>';
+    g.opt.bars.forEach((b,bi)=>{
+      const segs=b.cuts.map(c=>'<i style="width:'+(c/A.bar*100).toFixed(2)+'%"></i>').join("");
+      h+='<div class="mut" style="font-size:12px">عود '+(bi+1)+': '+b.cuts.join(" + ")+' ← باقي '+b.rest+' مم</div><div class="bar">'+segs+'<b style="flex:1"></b></div>';
+    });
+    h+='</div>';
+  });
+  h+='<div class="card"><h2 style="margin:0 0 6px">الوحدات</h2><div class="scroll"><table><tr><th>الوحدة</th><th>النوع</th><th>اللون</th><th class="n">قطع</th><th class="n">أمتار</th></tr>'
+   +KIT.units.map(u=>{const mm=(u.pieces||[]).reduce((a,p)=>a+p.len*p.qty,0);const n=(u.pieces||[]).reduce((a,p)=>a+p.qty,0);
+     return '<tr><td>'+esc(u.unit)+'</td><td class="mut">'+esc(u.type||"")+'</td><td>'+esc(u.color)+'</td><td class="n">'+n+'</td><td class="n">'+kitM(mm)+'</td></tr>'}).join("")
+   +'</table></div></div>';
+  box.innerHTML=h;
+}
+function renderKit(){
+  const sec=document.getElementById("t-kit");if(!sec)return;
+  if(!sec.dataset.built){
+    sec.innerHTML='<div class="card noprint"><h2 style="margin:0 0 6px">استيراد من المصمم</h2>'
+     +'<p class="mut" style="font-size:13px;margin:0 0 10px">صدّر قائمة القطع من برنامج المطبخ (JSON) وارفعها أو الزقها هنا. الحاسبة تجمّع بالبروفايل واللون، وتحسب الأمتار والأعواد والهالك والوزن.</p>'
+     +'<div class="f"><label for="kitFile">ملف JSON من المصمم</label><input id="kitFile" type="file" accept=".json,application/json"></div>'
+     +'<div class="f" style="margin-top:8px"><label for="kitPaste">أو الزق النص هنا</label><textarea id="kitPaste" rows="6" style="width:100%;font-family:ui-monospace,monospace;font-size:12px" placeholder=\'{"project":"مطبخ-1","units":[...]}\'></textarea></div>'
+     +'<div class="row" style="gap:8px;margin-top:8px"><button class="b" id="kitGo">استيراد</button><button class="b sec" id="kitEx">مثال</button><button class="b sec" id="kitCl">مسح</button></div>'
+     +'<div id="kitMsg" style="margin-top:8px"></div></div><div id="kitOut"></div>';
+    sec.dataset.built="1";
+    document.getElementById("kitGo").addEventListener("click",kitImport);
+    document.getElementById("kitEx").addEventListener("click",kitExample);
+    document.getElementById("kitCl").addEventListener("click",kitClear);
+    document.getElementById("kitFile").addEventListener("change",e=>{
+      const f=e.target.files&&e.target.files[0];if(!f)return;
+      const rd=new FileReader();
+      rd.onload=()=>{document.getElementById("kitPaste").value=String(rd.result||"");kitImport()};
+      rd.onerror=()=>kitMsg('<div class="banner bad">مقدرتش أقرا الملف.</div>');
+      rd.readAsText(f,"utf-8");
+    });
+  }
+  kitOut();
+}
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.classList&&t.classList.contains("kit-w")){
+    const p=t.dataset.p;const v=parseFloat(String(t.value).replace(",","."));
+    if(isFinite(v)&&v>0){KIT.w[p]=v}else{delete KIT.w[p]}
+    kitSave();kitOut();
   }
 });
 </script>

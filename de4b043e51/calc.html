@@ -1719,7 +1719,14 @@ function onCred(resp){
 }
 
 function startAuth(){
-  if(!hasG){chip();return}
+  if(!hasG){
+    chip();
+    if(/[?&]gate=1/.test(location.search)){
+      gateShow();
+      gateMsg("دي معاينة لبوابة الدخول. هتشتغل فعليًا أول ما إعدادات جوجل تتحط.");
+    }
+    return;
+  }
   const saved=ls(A_KEY);
   if(!hasFB&&saved&&saved.email){USER=saved;chip();return}
   gateShow();
@@ -1856,7 +1863,7 @@ window.renderMine=renderMine;
 (function init(){
   const saved=ls(A_KEY);
   if(saved&&saved.email)USER=saved;
-  if(document.body.classList.contains("workshop"))startAuth();else chip();
+  startAuth();
   const old=window.__renderTab;
   window.__renderTab=function(t){if(typeof old==="function")old(t);if(t==="mine")renderMine();if(t==="kit"){const nm=document.getElementById("mineName");if(nm&&!nm.value)nm.value=KIT.project||""}};
 })();

@@ -867,7 +867,7 @@ let DX={w:2000,h:1500,glass:"",color:""};
 try{const d=JSON.parse(localStorage.getItem(DKEY));if(d&&d.w)DX=d}catch(e){}
 /* ===== كتالوج المصنع (اعتماد الورشة 3 ديسمبر 2026) ===== */
 (function(){
-  if(!window.S||!S.lib||!S.set)return;
+  if(typeof S==="undefined"||!S.lib||!S.set)return;
   if(S.set.catv===1)return;
   const byId=id=>S.lib.find(x=>x.id===id);
   const set=(id,o)=>{const s=byId(id);if(s)Object.assign(s,o)};

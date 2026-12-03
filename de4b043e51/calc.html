@@ -1333,6 +1333,115 @@ document.addEventListener("input",e=>{
   }
 });
 </script>
+<script>
+/* ================= تصدير ورقة القص (طباعة + CSV + واتساب) ================= */
+function kitSummary(){
+  const A=kitCalc(),gs=A.groups;
+  let pieces=0,metres=0,bars=0,bought=0;
+  gs.forEach(g=>{pieces+=g.items.reduce((a,i)=>a+i.count,0);metres+=g.total;bars+=g.opt.bars.length;bought+=g.bought});
+  return {A:A,gs:gs,pieces:pieces,metres:metres,bars:bars,bought:bought,waste:bought-metres};
+}
+function kitCsvText(){
+  const S1=kitSummary(),bar=S1.A.bar,kerf=S1.A.kerf;
+  const q=v=>{const x=String(v==null?"":v);return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+  const rows=[];
+  rows.push(["project","unit","type","color","profile","code","length_mm","qty"].join(","));
+  KIT.units.forEach(u=>(u.pieces||[]).forEach(p=>{
+    rows.push([KIT.project,u.unit,u.type||"",u.color,p.profile,KIT.codes[p.profile]||p.code||"",p.len,p.qty].map(q).join(","));
+  }));
+  rows.push("");
+  rows.push(["summary","bar_mm","kerf_mm","pieces","total_m","bars","waste_m","waste_pct"].join(","));
+  rows.push(["",bar,kerf,S1.pieces,(S1.metres/1000).toFixed(2),S1.bars,(S1.waste/1000).toFixed(2),(S1.bought?(S1.waste/S1.bought*100).toFixed(1):"0")].map(q).join(","));
+  rows.push("");
+  rows.push(["profile","color","code","total_m","pieces","bars","waste_m","waste_pct","kg_per_m","weight_kg"].join(","));
+  S1.gs.forEach(g=>{
+    const n=g.items.reduce((a,i)=>a+i.count,0);
+    const w=KIT.w[g.profile]||"";
+    rows.push([g.profile,g.color,KIT.codes[g.profile]||"",(g.total/1000).toFixed(2),n,g.opt.bars.length,(g.waste/1000).toFixed(2),(g.bought?(g.waste/g.bought*100).toFixed(1):"0"),w,w?(w*g.total/1000).toFixed(2):""].map(q).join(","));
+  });
+  rows.push("");
+  rows.push(["cutting_plan","bar_no","profile","color","cuts_mm","rest_mm"].join(","));
+  S1.gs.forEach(g=>{
+    g.opt.bars.forEach((b,i)=>{
+      rows.push(["",i+1,g.profile,g.color,b.cuts.join(" + "),b.rest].map(q).join(","));
+    });
+  });
+  return rows.join("\r\n");
+}
+function kitWaText(){
+  const S1=kitSummary();
+  let t=(KIT.project||"مشروع")+" — قائمة القص\n";
+  t+=S1.pieces+" قطعة · "+(S1.metres/1000).toFixed(2)+" م · "+S1.bars+" عود ("+(S1.A.bar/1000)+" م) · هالك "+(S1.waste/1000).toFixed(2)+" م ("+(S1.bought?(S1.waste/S1.bought*100).toFixed(1):"0")+"%)\n";
+  t+="سُمك المنشار "+S1.A.kerf+" مم\n";
+  S1.gs.forEach(g=>{
+    t+="\n"+g.profile+(KIT.codes[g.profile]?" ("+KIT.codes[g.profile]+")":"")+" — "+g.color+" — "+(g.total/1000).toFixed(2)+" م · "+g.opt.bars.length+" عود";
+    const w=KIT.w[g.profile];
+    if(w)t+=" · "+(w*g.total/1000).toFixed(1)+" كجم";
+    t+="\n";
+    t+=g.items.map(i=>i.len+" × "+i.count).join(" · ")+"\n";
+    g.opt.bars.forEach((b,i)=>{t+="عود "+(i+1)+": "+b.cuts.join(" + ")+" ← باقي "+b.rest+" مم\n"});
+  });
+  return t;
+}
+function kitCsv(){
+  const txt="\ufeff"+kitCsvText();
+  try{
+    const b=new Blob([txt],{type:"text/csv;charset=utf-8"});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(b);
+    a.download=(KIT.project||"cutlist").replace(/[^\w\u0600-\u06FF-]+/g,"-")+"-cutlist.csv";
+    document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+  }catch(e){
+    const d=document.getElementById("kitShare");if(d){d.classList.remove("hide");d.innerHTML='<div class="banner warn">المتصفح منع التنزيل. انسخ النص من هنا:</div><textarea rows="10" style="width:100%;font-size:12px" dir="ltr">'+esc(kitCsvText())+'</textarea>'}
+  }
+}
+function kitWa(){
+  const d=document.getElementById("kitShare");if(!d)return;
+  const t=kitWaText();
+  d.classList.remove("hide");
+  d.innerHTML='<div class="card" style="margin-top:10px"><h3 style="margin:0 0 6px">نص واتساب جاهز</h3>'
+   +'<textarea id="kitWaBox" rows="12" style="width:100%;font-size:12.5px">'+esc(t)+'</textarea>'
+   +'<div class="row" style="gap:8px;margin-top:8px"><button class="b sec" id="kitWaCopy">انسخ</button>'
+   +'<a class="b" style="text-decoration:none" href="https://wa.me/?text='+encodeURIComponent(t)+'" target="_blank" rel="noopener">افتح واتساب</a></div></div>';
+  const c=document.getElementById("kitWaCopy");
+  if(c)c.addEventListener("click",()=>{
+    const b=document.getElementById("kitWaBox");
+    b.select();
+    let ok=false;
+    try{ok=document.execCommand("copy")}catch(e){}
+    if(!ok&&navigator.clipboard){navigator.clipboard.writeText(b.value);ok=true}
+    c.textContent=ok?"اتنسخ":"مقدرتش أنسخ — انسخه بإيدك";
+  });
+}
+function kitToolbar(){
+  const sec=document.getElementById("t-kit");
+  if(!sec||!sec.dataset.built)return;
+  if(document.getElementById("kitTools"))return;
+  const first=sec.querySelector(".card");
+  if(!first)return;
+  const bar=document.createElement("div");
+  bar.id="kitTools";
+  bar.className="row noprint";
+  bar.style.cssText="gap:8px;margin-top:10px";
+  bar.innerHTML='<button class="b" id="kitPrint">طباعة ورقة القص</button><button class="b sec" id="kitCsv">تنزيل CSV</button><button class="b sec" id="kitWa">نص واتساب</button>';
+  first.appendChild(bar);
+  const sh=document.createElement("div");
+  sh.id="kitShare";sh.className="hide";
+  first.appendChild(sh);
+  document.getElementById("kitPrint").addEventListener("click",()=>window.print());
+  document.getElementById("kitCsv").addEventListener("click",kitCsv);
+  document.getElementById("kitWa").addEventListener("click",kitWa);
+  const ta=document.getElementById("kitPaste");if(ta)ta.setAttribute("dir","ltr");
+}
+document.addEventListener("click",e=>{
+  const t=e.target;
+  if(t.closest&&t.closest("nav button")){setTimeout(kitToolbar,60)}
+},true);
+const st=document.createElement("style");
+st.textContent="@media print{#t-kit .f,#t-kit .noprint,#t-kit textarea{display:none!important}#t-kit .bar{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}#t-kit .bar i{background:#f5c21b!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}";
+document.head.appendChild(st);
+</script>
 </body>
 </html>
 

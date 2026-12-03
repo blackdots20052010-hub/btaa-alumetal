@@ -2192,6 +2192,65 @@ try{fillCustControls();cuOut()}catch(e){}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mk);else mk();
 })();
 </script>
+
+<script>
+(function(){
+  function lib(){try{return (typeof S!=="undefined"&&S&&S.lib)?S.lib:null}catch(e){return null}}
+  function sysOf(v){const L=lib();if(!L)return null;return L.find(x=>String(x.id)===String(v))||null}
+  function leavesSel(){return document.getElementById("cuLeaves")}
+  function warnEl(){
+    let w=document.getElementById("cuWarn");
+    if(w)return w;
+    const box=document.getElementById("cuOut");
+    if(!box)return null;
+    w=document.createElement("p");
+    w.id="cuWarn";
+    w.setAttribute("style","margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fdecec;border:1.5px solid #d9534f;color:#8a1f1b;font-weight:700;font-size:13.5px;line-height:1.5");
+    box.insertBefore(w,box.firstChild);
+    return w;
+  }
+  function checkWarn(){
+    try{
+      const sel=document.getElementById("cuSector");
+      const lv=leavesSel();
+      const sy=sel?sysOf(sel.value):null;
+      const box=document.getElementById("cuOut");
+      if(!box)return;
+      const bad=sy&&lv&&lv.value&&sy.n!=null&&String(sy.n)!==String(lv.value);
+      const w=document.getElementById("cuWarn");
+      if(!bad){if(w&&w.parentNode)w.parentNode.removeChild(w);return}
+      const el=warnEl();
+      if(el)el.textContent="تنبيه: القطاع المختار "+sy.n+" ضلفة وعدد الضلف "+lv.value+" — الأرقام فوق محسوبة على القطاع ("+sy.n+" ضلفة). ظبّط عدد الضلف أو اختار القطاع المطابق.";
+    }catch(e){}
+  }
+  document.addEventListener("change",function(e){
+    const t=e.target;
+    if(!t||t.id!=="cuSector")return;
+    try{
+      const sy=sysOf(t.value);
+      const lv=leavesSel();
+      if(sy&&sy.n!=null&&lv){
+        const opt=[].slice.call(lv.options).filter(o=>String(o.value)===String(sy.n))[0];
+        if(opt&&String(lv.value)!==String(sy.n)){
+          lv.value=opt.value;
+          lv.dispatchEvent(new Event("change",{bubbles:true}));
+        }
+      }
+      if(typeof cuOut==="function")cuOut();
+    }catch(e){}
+  },true);
+  const _w=window.cuOut;
+  if(typeof _w==="function"){
+    window.cuOut=function(){
+      const r=_w.apply(this,arguments);
+      checkWarn();
+      return r;
+    };
+    try{cuOut()}catch(e){}
+  }
+})();
+
+</script>
 </body>
 </html>
 

@@ -197,6 +197,7 @@ body.workshop .lead-cust{display:none}
 <button data-t="cat">الكتالوج</button><button data-t="prof">القطاعات</button><button data-t="acc">الإكسسوارات</button><button data-t="kit">استيراد من المصمم</button>
 <button data-t="lib">مكتبة القطاعات</button>
 <button data-t="mine">مشاريعي</button>
+<button data-t="price">الأسعار</button>
 <button data-t="set">الإعدادات</button>
 <button data-t="need">المطلوب</button>
 </nav>
@@ -218,6 +219,7 @@ body.workshop .lead-cust{display:none}
 <section id="t-cat" class="hide"></section><section id="t-prof" class="hide"></section><section id="t-acc" class="hide"></section><section id="t-kit" class="hide"></section>
 <section id="t-lib" class="hide"></section>
 <section id="t-mine" class="hide"></section>
+<section id="t-price" class="hide"></section>
 <section id="t-set" class="hide"></section>
 <section id="t-need" class="hide"></section>
 </main>
@@ -550,8 +552,8 @@ document.addEventListener("click",e=>{
   const t=e.target;
   if(t.matches("nav button")){
     document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b===t));
-    ["cust","calc","sheets","bars","ded","cat","prof","acc","kit","lib","mine","set","need"].forEach(k=>{const el=document.getElementById("t-"+k);if(el)el.classList.toggle("hide",k!==t.dataset.t)});
-    if(t.dataset.t==="cust")renderCust();if(t.dataset.t==="cat")renderCat();if(t.dataset.t==="prof")renderProf();if(t.dataset.t==="acc")renderAcc();if(t.dataset.t==="kit")renderKit();if(t.dataset.t==="lib")renderLib();if(t.dataset.t==="mine")renderMine();if(t.dataset.t==="set")renderSet();if(t.dataset.t==="need")renderNeed();
+    ["cust","calc","sheets","bars","ded","cat","prof","acc","kit","lib","mine","price","set","need"].forEach(k=>{const el=document.getElementById("t-"+k);if(el)el.classList.toggle("hide",k!==t.dataset.t)});
+    if(t.dataset.t==="cust")renderCust();if(t.dataset.t==="cat")renderCat();if(t.dataset.t==="prof")renderProf();if(t.dataset.t==="acc")renderAcc();if(t.dataset.t==="kit")renderKit();if(t.dataset.t==="lib")renderLib();if(t.dataset.t==="mine")renderMine();if(t.dataset.t==="price")renderPrice();if(t.dataset.t==="set")renderSet();if(t.dataset.t==="need")renderNeed();
     if(t.dataset.t==="calc"){renderLines();renderResults()}
     if(window.__renderTab)window.__renderTab(t.dataset.t);
     return}
@@ -1923,6 +1925,161 @@ document.getElementById("gformNew").addEventListener("submit",async function(e){
   document.getElementById("snName").value="";document.getElementById("snId").value="";document.getElementById("snPw").value="";
   show(1);
 });
+})();
+</script>
+
+<script>
+/* ============ أسعار المتر + كتالوج الألوان (قابل للتعديل من غير كود) ============ */
+(function(){
+const PK="btaa-price-v1";
+const CATS=["شباك","باب","مطبخ","سواتر / قواطيع","واجهة محل"];
+const TYPES=[
+ ["شباك","شباك جرار"],["شباك","شباك مفصلي (فتح)"],["شباك","شباك قلاب (تلتة)"],["شباك","شباك ثابت (فيكس)"],["شباك","شباك سلك"],
+ ["باب","باب مفصلي"],["باب","باب جرار"],["باب","باب حمام"],["باب","باب سلك"],
+ ["مطبخ","مطبخ ألومنيوم"],["مطبخ","ضلفة مطبخ"],
+ ["سواتر / قواطيع","ساتر"],["سواتر / قواطيع","قاطع حمام"],["سواتر / قواطيع","قاطع زجاج"],
+ ["واجهة محل","واجهة كلادينج"],["واجهة محل","واجهة زجاج سيكوريت"],["واجهة محل","باب محل"]
+];
+const FAMS=["رش إلكتروستاتيك","خشمنيوم (خشبي)","أنودة / طبيعي","ألوان خاصة"];
+const COLORS=[
+ ["رش إلكتروستاتيك","أبيض"],["رش إلكتروستاتيك","بيج"],["رش إلكتروستاتيك","كريمي"],["رش إلكتروستاتيك","رمادي فاتح"],
+ ["رش إلكتروستاتيك","رمادي غامق"],["رش إلكتروستاتيك","أسود مطفي"],["رش إلكتروستاتيك","بني"],["رش إلكتروستاتيك","أخضر زيتي"],
+ ["رش إلكتروستاتيك","أزرق"],["رش إلكتروستاتيك","ذهبي"],["رش إلكتروستاتيك","نحاسي"],["رش إلكتروستاتيك","فضي"],
+ ["رش إلكتروستاتيك","برتقالي"],["رش إلكتروستاتيك","أحمر"],
+ ["خشمنيوم (خشبي)","بني محروق"],["خشمنيوم (خشبي)","جوزي"],["خشمنيوم (خشبي)","بلوط فاتح"],["خشمنيوم (خشبي)","بلوط غامق"],
+ ["خشمنيوم (خشبي)","ونج"],["خشمنيوم (خشبي)","أبيض خشبي"],["خشمنيوم (خشبي)","رمادي خشبي"],["خشمنيوم (خشبي)","شامواه"],
+ ["أنودة / طبيعي","فضي طبيعي"],["أنودة / طبيعي","شامبين"],["أنودة / طبيعي","برونزي"],
+ ["ألوان خاصة","أي لون RAL حسب الطلب"],["ألوان خاصة","لامع"],["ألوان خاصة","مطفي"]
+];
+let PR=null;
+function prDefault(){
+  const o={pm:{},dc:{},temp:true};
+  TYPES.forEach(t=>{o.pm[t[1]]=""});
+  COLORS.forEach(c=>{o.dc[c[1]]=""});
+  return o;
+}
+try{const a=JSON.parse(localStorage.getItem(PK)||"null");PR=(a&&a.pm)?a:prDefault()}catch(e){PR=prDefault()}
+function prSave(){try{localStorage.setItem(PK,JSON.stringify(PR))}catch(e){}}
+function pnum(v){const n=parseFloat(String(v==null?"":v).replace(",","."));return isFinite(n)&&n>0?n:0}
+function money(n){
+  const r=Math.round(n);
+  return r.toLocaleString("en-US").replace(/,/g,",");
+}
+function kinds(cat){return TYPES.filter(t=>t[0]===cat).map(t=>t[1])}
+function famOf(c){for(let i=0;i<COLORS.length;i++){if(COLORS[i][1]===c)return COLORS[i][0]}return "ألوان خاصة"}
+function priceOf(type,color){
+  const pm=pnum(PR.pm[type]),d=pnum(PR.dc[color]);
+  return {pm:pm,d:d,ok:pm>0};
+}
+
+/* ---------- شاشة الأسعار (ورشة) ---------- */
+function renderPrice(){
+  const sec=document.getElementById("t-price");if(!sec)return;
+  if(!sec.dataset.built){
+    let h='<div class="card"><h2 style="margin:0 0 6px">أسعار المتر المربع</h2>'
+     +'<p class="mut" style="font-size:13px;margin:0 0 10px">دي الأسعار اللي الزبون بيشوفها في «حساب الزبون». سعر المتر المربع لكل نوع، وفرق سعر اللون (بيتزاد على المتر). سيبها فاضية لو مش عايز سعر يظهر — الزبون هيشوف «السعر لسه متحددش».</p>'
+     +'<div class="banner bad" style="margin-bottom:10px">أرقام مؤقتة/فاضية لحد ما الورشة تدّي الأسعار الحقيقية. متتحطش للزبون قبل المراجعة.</div>';
+    CATS.forEach(cat=>{
+      h+='<h3 style="margin:14px 0 6px">'+esc(cat)+'</h3>';
+      kinds(cat).forEach(t=>{
+        h+='<div class="row" style="gap:8px;align-items:flex-end;margin-bottom:6px"><div style="flex:1"><label>'+esc(t)+'</label></div>'
+         +'<div style="width:150px"><label>سعر المتر (ج.م)</label><input data-pm="'+esc(t)+'" inputmode="decimal" value="'+esc(PR.pm[t]||"")+'"></div></div>';
+      });
+    });
+    h+='</div><div class="card"><h2 style="margin:0 0 6px">فرق سعر الألوان</h2>'
+     +'<p class="mut" style="font-size:13px;margin:0 0 10px">الفرق لكل متر مربع. سيبها فاضية يعني مفيش فرق.</p>';
+    FAMS.forEach(f=>{
+      h+='<h3 style="margin:14px 0 6px">'+esc(f)+'</h3>';
+      COLORS.filter(c=>c[0]===f).forEach(c=>{
+        h+='<div class="row" style="gap:8px;align-items:flex-end;margin-bottom:6px"><div style="flex:1"><label>'+esc(c[1])+'</label></div>'
+         +'<div style="width:150px"><label>فرق المتر (ج.م)</label><input data-dc="'+esc(c[1])+'" inputmode="decimal" value="'+esc(PR.dc[c[1]]||"")+'"></div></div>';
+      });
+    });
+    h+='<div class="row" style="margin-top:12px"><button class="b sec" id="prReset">رجّع الجدول فاضي</button></div>'
+     +'<p class="mut" style="font-size:12.5px;margin:10px 0 0">التعديل بيتحفظ لوحده على الجهاز.</p></div>';
+    sec.innerHTML=h;
+    sec.dataset.built="1";
+    document.getElementById("prReset").addEventListener("click",function(){
+      if(!confirm("ترجّع كل الأسعار فاضية؟"))return;
+      PR=prDefault();prSave();renderPrice();renderCust();
+    });
+  }
+}
+document.addEventListener("input",function(e){
+  const t=e.target;if(!t||!t.dataset)return;
+  if(t.dataset.pm){PR.pm[t.dataset.pm]=t.value;prSave();return}
+  if(t.dataset.dc){PR.dc[t.dataset.dc]=t.value;prSave();return}
+});
+window.renderPrice=renderPrice;
+
+/* ---------- حساب الزبون: النوع واللون والسعر ---------- */
+function fillCustControls(){
+  const t=document.getElementById("cuType");if(!t)return;
+  if(!t.dataset.pr){
+    t.innerHTML=CATS.map(c=>'<option>'+esc(c)+'</option>').join("");
+    t.dataset.pr="1";
+  }
+  let k=document.getElementById("cuKind");
+  if(!k){
+    const wrap=document.createElement("div");wrap.className="f";
+    wrap.innerHTML='<label for="cuKind">النوع</label><select id="cuKind"></select>';
+    t.parentNode.parentNode.insertBefore(wrap,t.parentNode.nextSibling);
+    k=document.getElementById("cuKind");
+    k.addEventListener("change",function(){cuOut()});
+    t.addEventListener("change",function(){fillKinds();cuOut()});
+  }
+  fillKinds();
+  const c=document.getElementById("cuColor");
+  if(c&&!c.dataset.pr){
+    c.innerHTML=FAMS.map(function(f){
+      return '<optgroup label="'+esc(f)+'">'+COLORS.filter(x=>x[0]===f).map(x=>'<option>'+esc(x[1])+'</option>').join("")+'</optgroup>';
+    }).join("");
+    c.dataset.pr="1";
+    c.addEventListener("change",function(){cuOut()});
+  }
+}
+function fillKinds(){
+  const t=document.getElementById("cuType"),k=document.getElementById("cuKind");
+  if(!t||!k)return;
+  const cur=k.value;
+  const list=kinds(t.value);
+  k.innerHTML=list.map(x=>'<option>'+esc(x)+'</option>').join("");
+  if(list.indexOf(cur)>=0)k.value=cur;
+}
+function priceBlock(){
+  const st=cuState();
+  const kind=(document.getElementById("cuKind")||{}).value||"";
+  const okSize=st.w>=20&&st.h>=20;
+  const p=priceOf(kind,st.color);
+  const area=okSize?(st.w*st.h/10000):0;
+  if(!okSize)return '<div class="card"><p class="mut" style="margin:0">اكتب العرض والارتفاع عشان السعر يظهر.</p></div>';
+  if(!p.ok)return '<div class="card"><p class="mut" style="margin:0">السعر لسه متحددش للورشة للنوع ده — ابعت الطلب وهيوصلك السعر.</p></div>';
+  const per=p.pm+p.d;
+  const one=area*per;
+  const tot=one*st.qty;
+  return '<div class="card"><h3 style="margin:0 0 8px">السعر التقديري</h3>'
+   +'<div class="cu-kv"><div>النوع<b>'+esc(kind||st.type)+'</b></div>'
+   +'<div>اللون<b>'+esc(st.color)+'</b></div>'
+   +'<div>المساحة<bdi dir="ltr">'+(Math.round(area*100)/100)+' م²</bdi></div>'
+   +'<div>سعر المتر<bdi dir="ltr">'+money(p.pm)+(p.d?' + '+money(p.d)+' لون':'')+' ج.م</bdi></div>'
+   +'<div>الواحدة<bdi dir="ltr">'+money(one)+' ج.م</bdi></div>'
+   +'<div>الإجمالي ('+esc(String(st.qty))+')<b><bdi dir="ltr">'+money(tot)+' ج.م</bdi></b></div></div>'
+   +'<p class="cu-note">سعر تقديري بيتحسب من المقاس والنوع واللون. السعر النهائي بعد المعاينة.</p></div>';
+}
+const _cuOut=cuOut;
+cuOut=function(){
+  _cuOut.apply(this,arguments);
+  try{
+    const box=document.getElementById("cuOut");if(!box)return;
+    const d=document.createElement("div");d.id="cuPrice";d.innerHTML=priceBlock();box.appendChild(d);
+  }catch(e){}
+};
+const _renderCust=renderCust;
+renderCust=function(){
+  _renderCust.apply(this,arguments);
+  try{fillCustControls()}catch(e){}
+};
+try{fillCustControls();cuOut()}catch(e){}
 })();
 </script>
 </body>

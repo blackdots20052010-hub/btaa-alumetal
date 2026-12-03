@@ -1442,6 +1442,139 @@ const st=document.createElement("style");
 st.textContent="@media print{#t-kit .f,#t-kit .noprint,#t-kit textarea{display:none!important}#t-kit .bar{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}#t-kit .bar i{background:#f5c21b!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}";
 document.head.appendChild(st);
 </script>
+<script>
+/* ============ نظام مطبخ في المكتبة + ربط المصمم ============ */
+const KL_KEY="btaa-kitlib-v1";
+let KITLIB=[];
+try{const a=JSON.parse(localStorage.getItem(KL_KEY));if(Array.isArray(a))KITLIB=a}catch(e){KITLIB=[]}
+function klSave(){try{localStorage.setItem(KL_KEY,JSON.stringify(KITLIB))}catch(e){}}
+function klFind(n){for(let i=0;i<KITLIB.length;i++){if(KITLIB[i].n===n)return KITLIB[i]}return null}
+function klSync(){
+  (KIT.units||[]).forEach(u=>{(u.pieces||[]).forEach(p=>{
+    const e=klFind(p.profile);
+    if(!e){KITLIB.push({n:p.profile,role:"",code:p.code||"",kgm:(KIT.w&&KIT.w[p.profile])||""})}
+    else if(p.code&&!e.code){e.code=p.code}
+  })});
+  klSave();
+}
+function klDraw(){
+  const box=document.getElementById("kitLibRows");if(!box)return;
+  if(!KITLIB.length){box.innerHTML='<p class="mut" style="margin:0">مفيش بروفايلات لسه. زوّد بروفايل، أو استورد تصميم والمصمم بيبعت بروفايلاته لوحده.</p>';return}
+  const roles=["—","جسم","ضلفة","درج","فيبر","حشو","أخرى"];
+  box.innerHTML=KITLIB.map((p,i)=>{
+    const r=p.role||"";
+    return '<div class="line" data-kli="'+i+'"><div class="grid" style="grid-template-columns:1.2fr .9fr .8fr .9fr auto;gap:6px">'
+     +'<div><label>البروفايل</label><input data-kl="n" data-i="'+i+'" value="'+esc(p.n||"")+'"></div>'
+     +'<div><label>الدور</label><select data-kl="role" data-i="'+i+'">'+roles.map(x=>'<option'+(r===x||(x==="—"&&!r)?" selected":"")+'>'+x+'</option>').join("")+'</select></div>'
+     +'<div><label>الكود</label><input data-kl="code" data-i="'+i+'" value="'+esc(p.code||"")+'"></div>'
+     +'<div><label>وزن المتر (كجم)</label><input data-kl="kgm" data-i="'+i+'" inputmode="decimal" value="'+esc(p.kgm||"")+'"></div>'
+     +'<div style="align-self:end"><button class="b red sm" data-kldel="'+i+'">حذف</button></div></div></div>';
+  }).join("");
+}
+function kitLibCard(){
+  const el=document.getElementById("t-lib");if(!el)return;
+  const old=document.getElementById("kitLibCard");if(old)old.remove();
+  const d=document.createElement("div");
+  d.className="card";d.id="kitLibCard";
+  d.innerHTML='<h2 style="margin:0 0 6px">نظام مطبخ (قطع مباشرة)</h2>'
+   +'<p class="mut" style="font-size:13px;margin:0 0 8px">بروفايلات المطبخ اللي المصمم بيستخدمها (جسم، ضلفة، درج، فيبر). دي بتتاخد من الاستيراد لوحدها، وتقدر تظبط الكود ووزن المتر هنا مرة واحدة — والحاسبة تستخدمهم في الأمتار والوزن من غير أي تخصيم.</p>'
+   +'<div id="kitLibRows"></div>'
+   +'<div class="row" style="gap:8px;margin-top:8px"><button class="b sec" id="kitLibAdd">+ بروفايل</button></div>';
+  el.appendChild(d);
+  klDraw();
+  document.getElementById("kitLibAdd").addEventListener("click",()=>{
+    KITLIB.push({n:"",role:"",code:"",kgm:""});klSave();klDraw();
+  });
+}
+document.addEventListener("input",e=>{
+  const t=e.target;if(!t.dataset||!t.dataset.kl)return;
+  const i=parseInt(t.dataset.i,10);if(!(i>=0&&i<KITLIB.length))return;
+  const f=t.dataset.kl,v=t.value.trim();
+  if(f==="n"){
+    const oldn=KITLIB[i].n;KITLIB[i].n=v;
+    if(oldn&&KIT.w&&KIT.w[oldn]!==undefined&&v){KIT.w[v]=KIT.w[oldn];delete KIT.w[oldn];kitSave()}
+  }else if(f==="kgm"){
+    const num=parseFloat(String(v).replace(",","."));
+    KITLIB[i].kgm=isFinite(num)&&num>0?v:"";
+    KIT.w=KIT.w||{};
+    if(isFinite(num)&&num>0){KIT.w[KITLIB[i].n]=num}else{delete KIT.w[KITLIB[i].n]}
+    kitSave();
+  }else{KITLIB[i][f]=v}
+  klSave();
+  if(document.getElementById("kitOut")&&KIT.units.length){try{kitOut()}catch(e){}}
+});
+document.addEventListener("click",e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.kldel!==undefined){
+    const i=parseInt(t.dataset.kldel,10);
+    if(i>=0&&i<KITLIB.length){KITLIB.splice(i,1);klSave();klDraw()}
+  }
+});
+/* ---- ربط المصمم: نفس صيغة JSON، إما لينك أو لصق ---- */
+function kitB64Dec(s){
+  s=String(s).replace(/-/g,"+").replace(/_/g,"/");
+  while(s.length%4)s+="=";
+  const bin=atob(s);const arr=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+  return new TextDecoder().decode(arr);
+}
+function kitFromLink(){
+  let m=location.search.match(/[?&]kit=([^&]*)/)||location.hash.match(/[#&]kit=([^&]*)/);
+  if(!m||!m[1])return false;
+  let raw="";
+  try{raw=decodeURIComponent(m[1])}catch(e){raw=m[1]}
+  if(raw.trim().charAt(0)!=="{"){try{raw=kitB64Dec(raw)}catch(e){return false}}
+  const r=kitParse(raw);
+  if(r.err){window.__kitLinkErr=r.err;return false}
+  KIT.project=r.project;KIT.units=r.units;
+  kitSave();klSync();
+  window.__kitFromLink=true;
+  return true;
+}
+function kitLink(){
+  const data=JSON.stringify({project:KIT.project,units:KIT.units});
+  const url=location.origin+location.pathname+"?kit="+encodeURIComponent(data);
+  const d=document.getElementById("kitShare");
+  if(d){
+    d.classList.remove("hide");
+    d.innerHTML='<div class="card" style="margin-top:10px"><h3 style="margin:0 0 6px">لينك التصميم</h3>'
+     +'<p class="mut" style="font-size:12.5px;margin:0 0 6px">اللينك ده فيه التصميم كله. أي حد يفتحه على نفس اللينك الحاسبة تستورد القطع لوحدها.</p>'
+     +'<textarea id="kitLinkBox" rows="3" dir="ltr" style="width:100%;font-size:12px">'+esc(url)+'</textarea>'
+     +'<div class="row" style="gap:8px;margin-top:8px"><button class="b sec" id="kitLinkCopy">انسخ اللينك</button></div></div>';
+    const c=document.getElementById("kitLinkCopy");
+    if(c)c.addEventListener("click",()=>{
+      const b=document.getElementById("kitLinkBox");b.select();
+      let ok=false;try{ok=document.execCommand("copy")}catch(e){}
+      if(!ok&&navigator.clipboard){navigator.clipboard.writeText(b.value);ok=true}
+      c.textContent=ok?"اتنسخ":"انسخه بإيدك";
+    });
+  }
+}
+function kitLinkBtn(){
+  const t=document.getElementById("kitTools");if(!t||document.getElementById("kitLink"))return;
+  const b=document.createElement("button");b.className="b sec";b.id="kitLink";b.textContent="لينك التصميم";
+  t.appendChild(b);
+  b.addEventListener("click",kitLink);
+}
+/* ---- ربط بدون كسر أي حاجة موجودة ---- */
+const _renderKit=renderKit;
+renderKit=function(){try{klSync()}catch(e){};_renderKit.apply(this,arguments);try{kitToolbar()}catch(e){}try{kitLinkBtn()}catch(e){}};
+const _renderLib=renderLib;
+renderLib=function(){_renderLib.apply(this,arguments);try{kitLibCard()}catch(e){}};
+const _unlock=unlock;
+unlock=function(){_unlock.apply(this,arguments);if(window.__kitFromLink){const b=document.querySelector('[data-t="kit"]');if(b)b.click()}};
+(function init(){
+  const ok=kitFromLink();
+  if(ok&&document.body.classList.contains("workshop")){const b=document.querySelector('[data-t="kit"]');if(b)b.click()}
+  if(window.__kitLinkErr){
+    const host=document.getElementById("kitMsg");
+    if(host)host.innerHTML='<div class="banner bad">لينك التصميم فيه مشكلة: '+esc(window.__kitLinkErr)+'</div>';
+  }
+  document.addEventListener("click",e=>{
+    if(e.target.closest&&e.target.closest("nav button")){setTimeout(()=>{try{kitLibCard()}catch(x){};try{kitLinkBtn()}catch(x){}},80)}
+  },true);
+})();
+</script>
 </body>
 </html>
 

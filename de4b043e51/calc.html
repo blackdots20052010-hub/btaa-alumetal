@@ -1575,6 +1575,39 @@ unlock=function(){_unlock.apply(this,arguments);if(window.__kitFromLink){const b
   },true);
 })();
 </script>
+<script>
+/* ============ استقبال التصميم من المصمم (postMessage) ============ */
+window.addEventListener("message",function(e){
+  if(e.origin!==location.origin)return;              /* نفس الهوست بس */
+  let d=e.data;
+  if(!d)return;
+  if(typeof d==="string"){try{d=JSON.parse(d)}catch(x){return}}
+  if(!d||typeof d!=="object")return;
+  const payload=(d.units?d:(d.data&&d.data.units?d.data:null));
+  if(!payload)return;
+  const r=kitParse(JSON.stringify(payload));
+  if(r.err){
+    const host=document.getElementById("kitMsg");
+    if(host)host.innerHTML='<div class="banner bad">التصميم اللي وصل من المصمم فيه مشكلة: '+esc(r.err)+'</div>';
+    try{if(e.source)e.source.postMessage({type:"btaa-kit-error",error:r.err},e.origin)}catch(x){}
+    return;
+  }
+  KIT.project=r.project;KIT.units=r.units;
+  kitSave();klSync();
+  window.__kitFromLink=true;
+  if(document.body.classList.contains("workshop")){
+    const b=document.querySelector('[data-t="kit"]');if(b)b.click();
+  }
+  const host=document.getElementById("kitMsg");
+  if(host)host.innerHTML='<div class="banner ok">وصل تصميم من المصمم: '+r.units.length+' وحدة · '+r.units.reduce(function(a,u){return a+(u.pieces||[]).reduce(function(c,p){return c+p.qty},0)},0)+' قطعة.</div>';
+  try{if(e.source)e.source.postMessage({type:"btaa-kit-ok",units:r.units.length,project:r.project},e.origin)}catch(x){}
+},false);
+/* لو الحاسبة اتفتحت في نافذة/إطار من المصمم، نبلّغه إننا جاهزين */
+try{
+  if(window.opener&&window.opener!==window)window.opener.postMessage({type:"btaa-calc-ready"},location.origin);
+  if(window.parent&&window.parent!==window)window.parent.postMessage({type:"btaa-calc-ready"},location.origin);
+}catch(e){}
+</script>
 </body>
 </html>
 

@@ -863,8 +863,37 @@ window.__renderTab=k=>{if(k==="sheets")renderSheets();if(k==="bars")renderBars()
 <script>
 /* ================= جدول التخصيمات والمثال المحسوب ================= */
 const DKEY="btaa-ded-ex";
-let DX={w:1200,h:1200,glass:"",color:""};
+let DX={w:2000,h:1500,glass:"",color:""};
 try{const d=JSON.parse(localStorage.getItem(DKEY));if(d&&d.w)DX=d}catch(e){}
+/* ===== كتالوج المصنع (اعتماد الورشة 3 ديسمبر 2026) ===== */
+(function(){
+  if(!window.S||!S.lib||!S.set)return;
+  if(S.set.catv===1)return;
+  const byId=id=>S.lib.find(x=>x.id===id);
+  const set=(id,o)=>{const s=byId(id);if(s)Object.assign(s,o)};
+  const SRCC="كتالوج جامبو 100 / سوناتا 45 — اعتماد الورشة 3 ديسمبر 2026";
+  set("jumbo2",{a:-7,b:64,gw:129.5,gh:164,verified:true,source:SRCC,
+    note:"كتالوج جامبو 100: الضلفة = (العرض − 0.7 سم) ÷ 2، ارتفاعها = الارتفاع − 6.4 سم، الزجاج = (العرض − 26.6) ÷ 2 × (الارتفاع − 22.8)."});
+  set("jumbo4",{a:80,b:64,gw:149,gh:164,verified:true,source:SRCC,
+    note:"كتالوج جامبو 100 (صفحة الـ4 ضلف: L+80 للضلفة، L−516 للزجاج، H−64): عرض الضلفة = (العرض + 8 سم) ÷ 4، ارتفاعها = الارتفاع − 6.4 سم، الزجاج = (العرض − 51.6) ÷ 4 × (الارتفاع − 22.8)."});
+  if(!byId("jumbo3")){
+    S.lib.push({id:"jumbo3",name:"جامبو 100 — 3 ضلفة",brand:"شريف علي حسن",kind:"sliding",n:3,fdw:0,fdh:0,a:70,b:64,railDed:0,gw:113,gh:164,mesh:null,
+      profiles:P("جامبو 100"),acc:JSON.parse(JSON.stringify(ACC_SL)),verified:true,source:SRCC,
+      note:"كتالوج جامبو 100: عرض الضلفة = (العرض + 7 سم) ÷ 3، ارتفاعها = الارتفاع − 6.4 سم. الزجاج المعتمد = (العرض − 26.9) ÷ 3 × (الارتفاع − 22.8). الكتالوج فيه نسختين تانيين لنفس الزجاج: 36.2 و 44.3 سم — متسجلين كتحذير ومش مطبقين."});
+  }
+  if(!byId("sonata45")){
+    S.lib.push({id:"sonata45",name:"سوناتا 45 — ضلفة",brand:"سوناتا",kind:"sliding",n:2,fdw:0,fdh:0,a:-42,b:42,railDed:0,gw:141,gh:141,mesh:null,
+      profiles:P("سوناتا 45"),acc:JSON.parse(JSON.stringify(ACC_SL)),verified:true,source:SRCC,
+      note:"من الكتالوج: الضلفة تنقص 4.2 سم من العرض والارتفاع، والزجاج 14.1 سم. تحذير: طريقة الحساب محتاجة تأكيد — أنا حاسب عرض الضلفة = (العرض − 4.2 سم) ÷ عدد الضلف. لو الصح إن كل ضلفة تنقص 4.2 من نص العرض، الرقم هيختلف 2.1 سم للضلفة."});
+  }
+  if(!byId("sonata45d")){
+    S.lib.push({id:"sonata45d",name:"سوناتا 45 — باب مفصلي",brand:"سوناتا",kind:"hinged",n:1,fdw:0,fdh:0,a:-42,b:42,railDed:0,gw:141,gh:141,mesh:null,
+      profiles:P("سوناتا 45"),acc:JSON.parse(JSON.stringify(ACC_HG)),verified:true,source:SRCC,
+      note:"نفس أرقام كتالوج سوناتا 45: الضلفة تنقص 4.2 سم من العرض والارتفاع، والزجاج 14.1 سم. راجع قواعد المفصلات. تحذير: طريقة الحساب محتاجة تأكيد (نفس ملاحظة ضلفة سوناتا)."});
+  }
+  S.set.catv=1;
+  try{save()}catch(e){}
+})();
 function dxSave(){try{localStorage.setItem(DKEY,JSON.stringify(DX))}catch(e){}}
 
 function renderDed(){
@@ -881,6 +910,7 @@ function renderDed(){
   <div><label>اللون</label><select id="dxColor">${S.colors.map(c=>`<option value="${esc(c)}"${c===DX.color?" selected":""}>${esc(c)}</option>`).join("")}</select></div></div>
   <div class="row" style="margin-top:10px"><button class="b sec sm" id="dxPrint">طباعة المثال</button></div></div>`;
   h+=`<div class="banner bad">أرقام مؤقتة: كل التخصيمات هنا مبنية على مقاسات سوق عامة ومقاسات قياسية، مش من دفتر الورشة. راجع كل نظام وعدّل أرقامه واعتمدها؛ اللي مش معتمد بيفضل معلّم «مؤقت».</div>`;
+  h+=`<div class="banner warn">كتالوج المصنع (اعتماد 3 ديسمبر): جامبو 100 (2 و3 و4 ضلف) وسوناتا 45 مطبّقين بأرقام الكتالوج. تحذيرات: (١) زجاج الـ3 ضلف: مطبّق (العرض − 26.9) ÷ 3، والكتالوج فيه نسختين تانيين 36.2 و 44.3 — لو الصح واحد منهم، الزجاج هيطلع أعرض 3.1 أو 5.8 سم. (٢) الكتالوج متعارض مع مواقع تانية — فرق 2 سم في ارتفاع الضلفة و3 سم في الزجاج. (٣) H-45 مش متأكد إنه GXY H45 — متساب placeholder. (٤) مفيش رقم اتأكد من دفتر الورشة لحد دلوقتي.</div>`;
 
   S.lib.forEach(sys=>{
     const L={label:"مثال",sys:sys.id,w:DX.w,h:DX.h,qty:1,color:DX.color,glass:DX.glass,type:"شباك"};

@@ -511,11 +511,11 @@ body.sp-closed #spTab{left:0}
 #svc{position:fixed;inset:0;z-index:9998;background:linear-gradient(168deg,#fffdf6,#f3efe2 62%);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top)) 12px 34px;direction:rtl}
 #svc.off{display:none!important}
 .svc-in{width:100%;max-width:540px}
-@media (min-width:900px){.svc-in{max-width:900px}.svc-g{grid-template-columns:1fr 1fr 1fr;gap:11px}}
 .svc-h b{display:block;color:#15130f;font-size:17px;font-weight:900}
 .svc-h span{display:block;color:#6b6455;font-size:11.5px;margin-top:4px;line-height:1.6}
 .svc-lb{color:#8a6a00;font-size:11px;font-weight:800;margin:16px 2px 8px}
 .svc-g{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+@media (min-width:900px){.svc-in{max-width:900px}.svc-g{grid-template-columns:1fr 1fr 1fr;gap:11px}}
 .svc-c{background:#fff;border:1px solid #e6dfcc;border-radius:14px;padding:12px 11px;color:#15130f;display:flex;flex-direction:column;gap:5px;text-align:right;cursor:pointer;font-family:inherit;box-shadow:0 3px 12px #0000000a}
 .svc-c b{font-size:13.5px;font-weight:900}
 .svc-c span{font-size:10.5px;color:#6b6455;line-height:1.55}
@@ -626,7 +626,7 @@ html[data-cm] #app,html[data-cm] header,html[data-cm] #steps,html[data-cm] #dock
 </script>
 <script src="./engine.js"></script>
 
-<script type="module" src="./app.js?v=1214"></script>
+<script type="module" src="./app.js?v=1213a"></script>
 <script>function kdSplashOff(){var s=document.getElementById('splash');if(!s)return;s.classList.add('off');setTimeout(function(){try{s.remove()}catch(e){}},300)}
 window.addEventListener('load',function(){setTimeout(kdSplashOff,120)});setTimeout(kdSplashOff,1600);setTimeout(kdSplashOff,3000);</script>
 <style id="kdgcss">

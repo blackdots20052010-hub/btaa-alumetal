@@ -2273,7 +2273,7 @@ function frame3(){
  else{px=(mw==='C')?Wm-0.85:0.85;pz=Math.min(Dm-0.8,Math.max(0.8,Dm*0.5+(cz<Dm*0.5?0.5:-0.5)))}
  const dx=px-orb.tx,dz=pz-orb.tz;
  const diag=Math.sqrt(Wm*Wm+Dm*Dm);
- orb.th=Math.atan2(dx,dz)+0.22;orb.ph=1.28;
+ orb.th=-(Math.atan2(dx,dz)+0.22);orb.ph=1.28;
  try{fitScene(1.12)}catch(e){orb.r=Math.max(4.0,diag*1.10)}
 }
 function panelFrame(){

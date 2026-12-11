@@ -5879,15 +5879,24 @@ function mkAppl(g,u,w,h,d){
   wh.rotation.z=Math.PI/2;wh.position.set(w*0.245,h*0.50,fz+0.036);g.add(wh);
  }
  else if(k==='ap_heater'){
+  /* السخان جسم ثابت ٤٠×٢٥×٦٠ جوه الوحدة، والوحدة أكبر منه عشان يبقى فيه خلوص — أيمن ١١ ديسمبر */
   const hw=mat('#f2f4f6',{r:0.4,m:0.1}),hwD=mat('#c9ced3',{r:0.5,m:0.3});
-  body(hw);
-  B(w*0.88,h*0.045,d*0.92,hwD,0,h*0.07,0,g);
-  B(w*0.92,h*0.04,d*0.92,hwD,0,h-0.025,0,g);
-  const ht=new THREE.Mesh(new THREE.CylinderGeometry(w*0.34,w*0.34,h*0.42,22),mat('#eef1f3',{r:0.35,m:0.2}));
-  ht.rotation.x=Math.PI/2;ht.position.set(0,h*0.55,fz+0.008);g.add(ht);
-  B(w*0.3,0.02,0.01,mat('#3a3f44',{r:0.4}),0,h*0.86,fz+0.006,g);
-  const hp1=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,0.1,10),bar);hp1.position.set(-w*0.22,h*0.06,fz*0.55);g.add(hp1);
-  const hp2=hp1.clone();hp2.position.x=w*0.22;g.add(hp2);
+  const hW=Math.min(w-0.10,0.40),hH=Math.min(h-0.10,0.60),hD=Math.min(d-0.05,0.25);
+  const hy=(h-hH)/2;
+  B(hW,hH,hD,hw,0,hy+hH/2,0,g);
+  B(hW*0.88,hH*0.045,hD*0.92,hwD,0,hy+hH*0.07,0,g);
+  B(hW*0.92,hH*0.04,hD*0.92,hwD,0,hy+hH-0.025,0,g);
+  const ht=new THREE.Mesh(new THREE.CylinderGeometry(hW*0.34,hW*0.34,hH*0.42,22),mat('#eef1f3',{r:0.35,m:0.2}));
+  ht.rotation.x=Math.PI/2;ht.position.set(0,hy+hH*0.55,hD/2+0.008);g.add(ht);
+  B(hW*0.3,0.02,0.01,mat('#3a3f44',{r:0.4}),0,hy+hH*0.86,hD/2+0.006,g);
+  const hp1=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,0.1,10),bar);hp1.position.set(-hW*0.22,hy+hH*0.06,hD*0.55);g.add(hp1);
+  const hp2=hp1.clone();hp2.position.x=hW*0.22;g.add(hp2);
+  /* فتحات تهوية في الضلفة: صف تحت وصف فوق */
+  const vM=mat('#454b52',{r:0.55,m:0.2}),vz=d/2+0.02;
+  for(let vi=-2;vi<=2;vi++){
+   B(0.055,0.018,0.008,vM,vi*w*0.165,0.055,vz,g);
+   B(0.055,0.018,0.008,vM,vi*w*0.165,h-0.055,vz,g);
+  }
  }
  else if(k==='ap_hood60'){
   B(w*0.32,h*0.98,d*0.42,steel,0,h*0.49,-d*0.28,g);

@@ -2103,8 +2103,8 @@ function mkLay(g,u,o){
   if(u.kind!=='island'&&!(S.cont))B(w+0.002,0.10,0.02,cmat,0,h+0.05,0.01-cw2/2,g);
  }
   if(u.kind==='sink'){
-   const steel=mat('#c2c7cd',{m:0.9,r:0.22}),dark=mat('#6d747c',{m:0.75,r:0.35});
-   const sw=Math.min(w*0.66,0.62), sd=Math.min(d*0.66,0.44), rim=0.02;
+   const steel=mat('#e6ebef',{m:0.45,r:0.35}),dark=mat('#9aa2a9',{m:0.5,r:0.35});
+   const sw=Math.min(w*0.6,0.52), sd=Math.min(d*0.6,0.4), rim=0.015;
    B(sw+2*rim,0.008,sd+2*rim,steel,0,h+0.004,0.01,g);            /* إطار ستانلس */
    B(sw,0.16,sd,dark,0,h-0.078,0.01,g);                          /* الحوض غويط */
    B(sw-0.02,0.006,sd-0.02,mat('#8f979f',{m:0.8,r:0.3}),0,h-0.155,0.01,g);

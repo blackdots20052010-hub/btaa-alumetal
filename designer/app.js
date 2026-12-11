@@ -1606,7 +1606,7 @@ function contactShadow(wcm,dcm){
  const p=new THREE.Mesh(new THREE.PlaneGeometry((wcm+16)/100,(dcm+16)/100),new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:0.5,depthWrite:false}));
  p.rotation.x=-Math.PI/2;p.position.set(0,0.0018,0);p.renderOrder=2;p.userData.cs=1;return p;
 }
-function mat(hex,o){o=o||{};const k=hex+'|'+(o.r==null?0.6:o.r)+'|'+(o.m||0)+'|'+(o.e||'')+'|'+(o.a||'');if(MM[k])return MM[k];return MM[k]=new THREE.MeshStandardMaterial({color:hex,roughness:o.r==null?0.6:o.r,metalness:o.m||0,emissive:o.e||0x000000,transparent:!!o.a,opacity:o.a||1,envMapIntensity:o.i==null?0.5:o.i})}
+function mat(hex,o){o=o||{};const k=hex+'|'+(o.r==null?0.6:o.r)+'|'+(o.m||0)+'|'+(o.e||'')+'|'+(o.a||'');if(MM[k])return MM[k];return MM[k]=new THREE.MeshStandardMaterial({color:hex,roughness:o.r==null?0.6:o.r,metalness:o.m||0,emissive:o.e||0x000000,transparent:!!o.a,opacity:o.a||1,envMapIntensity:o.i==null?1.0:o.i})}
 const MBT={};
 function marbleTex(hex){
  const k='mb|'+hex;if(MBT[k])return MBT[k];
@@ -1987,7 +1987,7 @@ function mkUnit(u){
   B(w,h*0.32,DT_,fm,0,h*0.16,fz,g);B(w,h*0.30,DT_,fm,0,h*0.85,fz,g);
   B(w-0.03,0.45,0.02,mat('#1a1a1a',{r:0.3}),0,h*0.55,fz,g);B(w-0.12,0.28,0.024,mat('#3a4048',{r:0.15,m:0.4}),0,h*0.54,fz+0.005,g);B(w-0.08,0.05,0.022,mat('#2a2a2a'),0,h*0.7,fz+0.002,g);
  }else if(k==='fridge'){
-  const sm=mat('#c4c7cc',{m:0.7,r:0.35});B(w,h,d,sm,0,h/2,0,g);B(w,0.008,0.01,mat('#7a7e84'),0,h*0.65,d/2+0.006,g);
+  const sm=mat('#dfe3e8',{m:0.6,r:0.3});B(w,h,d,sm,0,h/2,0,g);B(w,0.008,0.01,mat('#7a7e84'),0,h*0.65,d/2+0.006,g);
   if(u.two){B(0.008,h*0.99,0.01,mat('#7a7e84'),0,h/2,d/2+0.006,g);B(0.015,h*0.4,0.03,mat('#555'),-0.04,h*0.45,d/2+0.02,g);B(0.015,h*0.4,0.03,mat('#555'),0.04,h*0.45,d/2+0.02,g)}
   else{B(0.015,h*0.25,0.03,mat('#555'),w/2-0.06,h*0.8,d/2+0.02,g);B(0.015,h*0.25,0.03,mat('#555'),w/2-0.06,h*0.4,d/2+0.02,g)}
  }else if(k==='hood'){
@@ -2088,7 +2088,7 @@ function mkLay(g,u,o){
    else if(tk==='K'){B(cw-GAP,rh-GAP,DT_,fm,cx,cy,fz,g);const kn=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.02,16),mat('#9a9da3',{m:0.8,r:0.3}));kn.rotation.x=Math.PI/2;kn.position.set(cx,y+rh*0.5,fz+0.014);g.add(kn)}
    else if(tk==='M'){B(cw-0.02,rh*0.62,0.02,mat('#1a1a1a',{r:0.35}),cx,y+rh*0.55,fz,g);B(cw-0.03,0.012,d-0.05,mat('#2b2b2b'),cx,y+rh*0.24,0,g)}
    else if(tk==='V'){B(cw-0.006,rh*0.5,DT_,fm,cx,y+rh*0.25,fz,g);B(cw-0.03,0.4,0.02,mat('#1a1a1a',{r:0.3}),cx,y+rh*0.72,fz,g);B(cw-0.12,0.24,0.024,mat('#3a4048',{r:0.15,m:0.4}),cx,y+rh*0.72,fz+0.006,g)}
-   else if(tk==='F'){const sm=mat('#c4c7cc',{m:0.7,r:0.35});B(cw-0.006,rh-0.006,0.02,sm,cx,cy,fz,g);B(cw-0.05,0.008,0.012,mat('#7a7e84'),cx,y+rh*0.62,fz+0.008,g);B(0.014,0.22,0.03,mat('#555'),x0+cw-0.05,y+rh*0.8,fz+0.02,g)}
+   else if(tk==='F'){const sm=mat('#dfe3e8',{m:0.6,r:0.3});B(cw-0.006,rh-0.006,0.02,sm,cx,cy,fz,g);B(cw-0.05,0.008,0.012,mat('#7a7e84'),cx,y+rh*0.62,fz+0.008,g);B(0.014,0.22,0.03,mat('#555'),x0+cw-0.05,y+rh*0.8,fz+0.02,g)}
    else if(tk==='S'){doorFace(g,cw-GAP,rh-GAP,DT_,cx,cy,fz,fm,frM);if(SEAM)seamL(g,cx,cy,cw*0.94,fz);handle(g,x0+cw-0.045,y+rh*0.78,fz,true,0.14)}
    else if(tk==='H'){doorFace(g,cw-GAP,rh-GAP,DT_,cx,cy,fz,fm,frM);if(SEAM)seamL(g,cx,cy,cw*0.94,fz);handle(g,x0+cw-0.045,y+rh*0.78,fz,true,0.14)}
    if(i>0&&'dDGUBWKSHFTMV'.includes(tk))seam(cx,y,cw,0.0045);
@@ -2159,6 +2159,7 @@ function ctRuns(){
 function build3(){
  const CFG0=mkCfg();PT_=CFG0.panel/1000;DT_=CFG0.door/1000;
  if(!init3())return;
+ try{if(!scene.environment){var _ec=document.createElement('canvas');_ec.width=64;_ec.height=32;var _ex=_ec.getContext('2d');var _g=_ex.createLinearGradient(0,0,0,32);_g.addColorStop(0,'#ffffff');_g.addColorStop(0.45,'#d9dde1');_g.addColorStop(0.56,'#9aa0a6');_g.addColorStop(1,'#43484e');_ex.fillStyle=_g;_ex.fillRect(0,0,64,32);var _et=new THREE.CanvasTexture(_ec);_et.mapping=THREE.EquirectangularReflectionMapping;try{if(THREE.SRGBColorSpace)_et.colorSpace=THREE.SRGBColorSpace}catch(e2){}scene.environment=_et;try{scene.environmentIntensity=1.1}catch(e3){}}}catch(e){}
  const M=0.01,R=S.room;
  [roomG,unitsG].forEach(gr=>{while(gr.children.length){const c=gr.children.pop();c.traverse&&c.traverse(o=>{if(o.geometry)o.geometry.dispose()})}});
  let ft=S.floorImg?texFrom(S.floorImg,R.w/((S.floorTile&&S.floorTile.w)||60),R.d/((S.floorTile&&S.floorTile.h)||60),(S.floorTile&&S.floorTile.ox)||0,(S.floorTile&&S.floorTile.oy)||0):null;

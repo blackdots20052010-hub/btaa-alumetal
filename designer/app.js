@@ -2268,12 +2268,11 @@ function frame3(){
  const wl={};us.forEach(u=>{if(BASEISH(u.kind)&&u.kind!=='island'){wl[wallOf(u)]=(wl[wallOf(u)]||0)+u.w}});
  let mw='A',mx=-1;for(const k in wl)if(wl[k]>mx){mx=wl[k];mw=k}
  const cx=(x0+x1)/2,cz=(z0+z1)/2,Wm=R.w*M,Dm=R.d*M;
- let px=Wm/2+0.45,pz=Dm-0.85;
- if(mw==='A'||mw==='B'){px=Math.min(Wm-0.8,Math.max(0.8,Wm*0.5+(cx<Wm*0.5?0.5:-0.5)));pz=(mw==='A')?Dm-0.85:0.85}
- else{px=(mw==='C')?Wm-0.85:0.85;pz=Math.min(Dm-0.8,Math.max(0.8,Dm*0.5+(cz<Dm*0.5?0.5:-0.5)))}
+ let px=Wm*0.5,pz=-0.9;
+ if(mw==='A'){pz=Dm+0.9}else if(mw==='B'){pz=-0.9}else if(mw==='C'){px=Wm+0.9;pz=Dm*0.5}else{px=-0.9;pz=Dm*0.5}
  const dx=px-orb.tx,dz=pz-orb.tz;
  const diag=Math.sqrt(Wm*Wm+Dm*Dm);
- orb.th=-(Math.atan2(dx,dz)+0.22);orb.ph=1.28;
+ orb.th=Math.atan2(dx,dz);orb.ph=1.28;
  try{fitScene(1.12)}catch(e){orb.r=Math.max(4.0,diag*1.10)}
 }
 function panelFrame(){

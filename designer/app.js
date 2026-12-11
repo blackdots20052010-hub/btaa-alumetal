@@ -1965,13 +1965,13 @@ function mkUnit(u){
     handle(g,-w/2+dw*i+(n>1?(i%2?0.035:dw-0.035):dw-0.035),pl+bh*0.8,fz,true,0.14)}}
   if(k==='corner'){const sd=d-0.02;for(let i=0;i<2;i++){B(0.018,bh-0.006,sd/2-0.006,fm,w/2+0.009,pl+bh/2,-sd/4+sd*i/2,g);
     handle(g,w/2+0.024,pl+bh*0.8,-sd/4+sd*i/2+(i?0.03:-0.03),true,0.12)}}
-  const cw=k==='island'?d+0.1:d+0.02;
+  const cw=k==='island'?d+0.1:Math.max(d+0.02,0.60);
   if(!FRAME_ONLY&&!u.nc&&!(S.cont&&k!=='island'))B(w+0.002,ct,cw,counterMat(),0,h-ct/2,k==='island'?0.0:0.01,g);
   if(u.st)drawSt(g,w,d,h,0.1);
 
   if(k==='sink'){B(w*0.55,0.004,d*0.6,mat('#8c99a3',{m:0.7,r:0.3}),-w*0.08,h+0.001,0,g);const tp=new THREE.Mesh(new THREE.CylinderGeometry(0.013,0.013,0.2,8),mat('#aeb2b8',{m:0.9,r:0.2}));tp.position.set(w*0.32,h+0.1,-d*0.28);g.add(tp);B(0.015,0.015,0.1,mat('#aeb2b8',{m:0.9}),w*0.32,h+0.2,-d*0.23,g)}
   if(k==='hob'){const hb=mat('#111');[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(p=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.006,16),hb);c.position.set(p[0]*Math.min(0.15,w*0.22),h+0.004,p[1]*0.12);g.add(c)})}
- }else if(k==='wall'){
+ }else if(k==='wall'||k==='micro'){
   {const PT3=PT_;const c3=(y0c,hhc)=>{B(PT3,hhc,d,bm,-w/2+PT3/2,y0c+hhc/2,0,g);B(PT3,hhc,d,bm,w/2-PT3/2,y0c+hhc/2,0,g);B(Math.max(0.01,w-2*PT3),PT3,d,bm,0,y0c+PT3/2,0,g)} /* أيمن ٨ ديسمبر: مفيش سقف للعلوية، شاسيه فقط */;c3(e,h);backPanel(g,w,d,e,h,bm);drawShelves(g,u,w,d,e,h,bm)}const fz=d/2+DT_/2+0.001,n=u.doors||1,dw=w/n;
   const hh=k==='micro'?h*0.55:h;
   if(k==='micro'){B(w-0.02,h-hh-0.01,0.02,mat('#1a1a1a',{r:0.35}),0,e+hh+(h-hh)/2,d/2-0.02,g);B(w-0.03,0.012,d-0.03,mat('#2b2b2b'),0,e+hh,fz-0.02,g)}
@@ -8105,86 +8105,3 @@ try{if(document.readyState==='complete'){setTimeout(myShpLoad,700)}else{window.a
   }}
  }catch(e){ try{console.warn('polish',e)}catch(_){} }
 })();
-
-/* ===== برومبت لجيمناي — يتبني من بيانات التصميم نفسها ===== */
-function gemKindEN(u){
- const m={fridge:'fridge',base:'base cabinet',drawer:'drawer unit',sink:'sink unit',corner:'corner unit',
-  appliance:'appliance',wall:'wall cabinet',shelf:'glass shelf',micro:'microwave housing',tall:'tall unit',
-  hood:'extractor hood',oven:'oven tower',hob:'hob',island:'island',window:'window',door:'door'};
- return m[u.kind]||m[u.k]||u.kind||'unit';
-}
-function gemKindAR(u){
- const m={fridge:'تلاجة',base:'وحدة أرضية',drawer:'وحدة أدراج',sink:'وحدة حوض',corner:'وحدة ركنية',
-  appliance:'جهاز',wall:'وحدة علوية',shelf:'رف زجاج',micro:'وحدة مايكروويف',tall:'دولاب طويل',
-  hood:'شفاط',oven:'دولاب فرن',hob:'بوتاجاز',island:'جزيرة'};
- return m[u.kind]||m[u.k]||'وحدة';
-}
-function gemWallUnits(w){return S.units.filter(function(u){return !u.hid&&u.kind!=='island'&&wallOf(u)===w}).sort(function(a,b){return along(a)-along(b)})}
-function gemEN(){
- var R=S.room;
- var WN={A:'long wall 1 (303 cm)',B:'the opposite long wall (303 cm, the kitchen run)',C:'the window wall (154 cm)',D:'the door wall (154 cm)'};
- var s='Photorealistic interior photograph of a narrow aluminium kitchen, straight architectural shot.\n';
- s+='Room: '+R.w+' x '+R.d+' x '+R.h+' cm (length x width x ceiling).\n';
- if(S.win&&S.win.w){s+='Window: '+S.win.w+' cm wide x 70 cm high on '+WN[S.win.wall]+', '+S.win.pos+' cm from the corner, sill 150 cm, top 220 cm.\n'}
- s+='Door: on '+WN.D+'.\n';
- ['B','C','A','D'].forEach(function(w){
-  var arr=gemWallUnits(w);if(!arr.length)return;
-  s+='Units on '+WN[w]+', in order from the corner: ';
-  s+=arr.map(function(u){return gemKindEN(u)+' '+u.w+'x'+u.d+'x'+u.h+' cm'+(u.e?(' at height '+u.e+'-'+(u.e+u.h)+' cm'):' standing on the floor')}).join('; ')+'.\n';
- });
- var apps=S.units.filter(function(u){return !u.hid&&isAppKind(u.kind)});
- if(apps.length){s+='Appliances: '+apps.map(function(u){return gemKindEN(u)+' '+u.w+'x'+u.d+'x'+u.h+' cm'+(u.e?(' at '+u.e+' cm'):'')}).join(', ')+'.\n'}
- s+='Materials: cabinet fronts '+(S.front||'cream white')+' matte aluminium with thin frames; worktop '+(S.counter||'light marble')+' marble 6 cm; floor '+(S.floor||'wood look')+'; stainless steel appliances; glass upper row with hidden warm LED strip underneath.\n';
- s+='Camera: eye level 160 cm, standing at the door looking into the kitchen, 35 mm lens, no distortion, wide enough to show the full run.\n';
- s+='Lighting: bright natural daylight from the window plus warm hidden LED, soft shadows, neutral white balance.\n';
- s+='photorealistic, 4k, interior photography.';
- return s;
-}
-function gemAR(){
- var R=S.room;
- var WN={A:'الحيطة الطويلة الأولى ٣٠٣',B:'الحيطة الطويلة المقابلة ٣٠٣ (حيطة المطبخ)',C:'حيطة الشباك ١٥٤',D:'حيطة الباب ١٥٤'};
- var s='صورة فوتوريالستيك لمطبخ ألوميتال ضيق، تصوير معماري مباشر.\n';
- s+='الغرفة: '+R.w+' × '+R.d+' × '+R.h+' سم (طول × عرض × ارتفاع).\n';
- if(S.win&&S.win.w){s+='الشباك: عرض '+S.win.w+' × ارتفاع ٧٠ سم على '+WN[S.win.wall]+'، على '+S.win.pos+' سم من الركن، منسوبه ١٥٠–٢٢٠.\n'}
- s+='الباب: على '+WN.D+'.\n';
- ['B','C','A','D'].forEach(function(w){
-  var arr=gemWallUnits(w);if(!arr.length)return;
-  s+='وحدات '+WN[w]+' بالترتيب من الركن: ';
-  s+=arr.map(function(u){return gemKindAR(u)+' '+u.w+'×'+u.d+'×'+u.h+' سم'+(u.e?(' على منسوب '+u.e+'–'+(u.e+u.h)+' سم'):' على الأرض')}).join('، ')+'.\n';
- });
- var apps=S.units.filter(function(u){return !u.hid&&isAppKind(u.kind)});
- if(apps.length){s+='الأجهزة: '+apps.map(function(u){return gemKindAR(u)+' '+u.w+'×'+u.d+'×'+u.h+' سم'+(u.e?(' على '+u.e):'')}).join('، ')+'.\n'}
- s+='الخامات: واجهات الوحدات '+(S.front||'أبيض كريمي')+' ألوميتال مطفي بإطارات رفيعة؛ الرخام '+(S.counter||'رخام فاتح')+' سمكه ٦ سم؛ الأرضية '+(S.floor||'شكل خشب')+'؛ الأجهزة ستانلس؛ صف علوي زجاج بشريط ليد دافي مخفي تحته.\n';
- s+='الكاميرا: منسوب عين ١٦٠ سم، واقف عند الباب وباصص جوه المطبخ، عدسة ٣٥ مم، بدون تشويه، وتشيل الصف كله.\n';
- s+='الإضاءة: نهار طبيعي ساطع من الشباك مع ليد دافي مخفي، ظلال ناعمة، توازن أبيض طبيعي.\n';
- s+='photorealistic, 4k, interior photography.';
- return s;
-}
-function gemOpen(){
- var ar=gemAR(),en=gemEN();
- var ta='width:100%;height:150px;font:12.5px/1.6 Tahoma,Arial;border:1px solid #dcd5c2;border-radius:12px;padding:9px;background:#fbf8ef;color:#26231d;direction:rtl';
- modal('<div style="border-top:6px solid #f5c21b;padding-top:8px"><b style="font-size:17px">برومبت لجيمناي</b>'+
-  '<div style="font-size:12.5px;color:#6b6455;margin:6px 0 10px">جاهز من التصميم الحالي. انسخ اللي تحبه والصقه في جيمناي.</div>'+
-  '<div style="font-weight:900;font-size:13px;margin-bottom:4px">عربي</div>'+
-  '<textarea id="gpa" style="'+ta+'">'+hsc(ar)+'</textarea>'+
-  '<button class="btn y" id="gca" style="width:100%;padding:10px;margin:6px 0 12px">انسخ العربي</button>'+
-  '<div style="font-weight:900;font-size:13px;margin-bottom:4px">English</div>'+
-  '<textarea id="gpe" style="'+ta+';direction:ltr">'+hsc(en)+'</textarea>'+
-  '<button class="btn y" id="gce" style="width:100%;padding:10px;margin:6px 0 0">Copy English</button></div>',
-  [{t:'تمام',c:'y',f:closeM}]);
- setTimeout(function(){
-  var a=document.getElementById('gca'),e=document.getElementById('gce');
-  if(a)a.onclick=function(){copyTxt(document.getElementById('gpa').value,'اتنسخ العربي')};
-  if(e)e.onclick=function(){copyTxt(document.getElementById('gpe').value,'English copied')};
- },80);
-}
-function gemBtn(){
- try{
-  if(document.getElementById('gemB'))return;
-  var b=document.createElement('button');b.id='gemB';b.type='button';b.textContent='برومبت لجيمناي';
-  b.style.cssText='position:fixed;z-index:9997;bottom:96px;left:12px;padding:12px 15px;border:0;border-radius:14px;background:#f5c21b;color:#151310;font-weight:900;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer';
-  b.onclick=gemOpen;document.body.appendChild(b);
- }catch(e){}
-}
-window.__gem=gemOpen;
-try{setTimeout(gemBtn,1500);setTimeout(gemBtn,4000)}catch(e){}

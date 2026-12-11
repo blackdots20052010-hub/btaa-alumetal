@@ -8105,3 +8105,5 @@ try{if(document.readyState==='complete'){setTimeout(myShpLoad,700)}else{window.a
   }}
  }catch(e){ try{console.warn('polish',e)}catch(_){} }
 })();
+
+try{var _gs=document.createElement('style');_gs.id='gemRaise';_gs.textContent='#gemB{bottom:158px!important;z-index:99999!important}';document.head.appendChild(_gs)}catch(e){}

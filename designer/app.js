@@ -8120,8 +8120,8 @@ try{
     if(!j||!j.units||!j.units.length)return;
     if(document.getElementById('kdResumeBar'))return;
     var d=document.createElement('div');d.id='kdResumeBar';
-    d.style.cssText='position:fixed;z-index:99998;left:50%;transform:translateX(-50%);bottom:152px;background:#fffdf6;border:1px solid #e2dccb;border-radius:16px;padding:10px 12px;box-shadow:0 10px 26px rgba(0,0,0,.2);font-family:Cairo,system-ui,sans-serif;font-weight:800;font-size:13px;display:flex;gap:8px;align-items:center;direction:rtl;max-width:92vw';
-    var sp=document.createElement('span');sp.textContent='تحب تكمل التصميم اللي فات؟';sp.style.color='#151310';
+    d.style.cssText='position:fixed;z-index:99998;left:50%;transform:translateX(-50%);bottom:152px;background:#fffdf6;border:1px solid #e2dccb;border-radius:16px;padding:8px 10px;box-shadow:0 10px 26px rgba(0,0,0,.2);font-family:Cairo,system-ui,sans-serif;font-weight:800;font-size:12px;display:flex;gap:6px;align-items:center;justify-content:center;direction:rtl;white-space:nowrap;box-sizing:border-box;width:calc(100vw - 20px);max-width:340px';
+    var sp=document.createElement('span');sp.textContent='تحب تكمل التصميم اللي فات؟';sp.style.color='#151310';sp.style.whiteSpace='nowrap';sp.style.flex='0 1 auto';sp.style.fontSize='12px';
     var by=document.createElement('button');by.type='button';by.textContent='كمّل';by.style.cssText='border:0;border-radius:10px;background:#f5c21b;color:#151310;font-weight:900;padding:8px 12px;font-size:13px';
     var bn=document.createElement('button');bn.type='button';bn.textContent='ابدأ جديد';bn.style.cssText='border:1px solid #d9d2c0;border-radius:10px;background:#fff;color:#151310;font-weight:800;padding:8px 12px;font-size:13px';
     by.onclick=function(){try{sessionStorage.setItem('kdResume','1')}catch(e){};d.remove()};

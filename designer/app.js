@@ -1913,7 +1913,7 @@ function mkUnit(u){
  g.userData.uid=u.id;
  if(u.kind==='appliance'){
   try{mkAppl(g,u,w,h,d)}catch(err){const ph=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat('#7d8085',{r:0.65}));ph.position.set(0,h/2,0);g.add(ph)}
-  g.position.set(u.x*M,0,u.y*M);g.rotation.y=(u.rot||0)*Math.PI/180;return g
+  g.position.set(u.x*M,(u.e||0)*M,u.y*M);g.rotation.y=(u.rot||0)*Math.PI/180;return g
  }
  try{const _ly=LAYER(u.kind);if(_ly==='b'||_ly==='t'||u.kind==='fridge'||u.kind==='island'){const cs=contactShadow(u.w,u.d);if(cs)g.add(cs)}}catch(e){}
  if(u.lay){mkLay(g,u,{w:w,d:d,h:h,e:e,col:col,fm:fm,bm:bm,UM:UM,frM:frM,sm:sm,smf:smf,nm:nm,NS:NS});if(u.st&&LAYER(k)!=='w')drawSt(g,w,d,h,0.1)}
@@ -5833,6 +5833,7 @@ const APPL=[
  {k:'ap_sink39',ar:'حوض هانز ٣٩',w:48,d:39,h:20,e:70,glb:'kitchen-sink-d805e687',model:'هانز H 39-48B هاند ميد',src:'هانز',spec:'39×48 سم',lic:'CC0 — Kenney'},
  {k:'ap_fridge',ar:'تلاجة ٧٠',w:70,d:72,h:167,glb:'kitchen-fridge-01d555e1',model:'Sharp SJ-58C(ST)',src:'بي تك',spec:'70×72×167 سم',lic:'CC0 — Kenney'},
  {k:'ap_oven60',ar:'فرن بلت إن ٦٠',w:60,d:56,h:60,glb:'built-in-single-oven-2eb3feda',model:'Ocean OEOF 68 I TC',src:'بي تك',spec:'59.5×56.5×59.5 سم',lic:'CC0 — Innerscene'},
+ {k:'ap_washer',ar:'غسالة ملابس أوتوماتيك ٦٠',w:60,d:60,h:85,model:'غسالة أمامية ٦٠',src:'—',spec:'60×60×85 سم',lic:'—'},
  {k:'ap_dw60',ar:'غسالة أطباق ٦٠',w:60,d:60,h:85,glb:'60-cm-built-in-dishwasher-closed-4b23aede',model:'Ariston DFN436X',src:'٢ ب',spec:'60×59.8×85 سم',lic:'CC0 — Innerscene'},
  {k:'ap_micro',ar:'ميكروويف',w:49,d:41,h:29,glb:'kitchen-microwave-58aa78fb',model:'Smart SMW254ARR',src:'بي تك',spec:'48.5×41×29.3 سم',lic:'CC0 — Kenney',e:150}
 ];
@@ -5859,6 +5860,21 @@ function mkAppl(g,u,w,h,d){
   B(w*0.98,0.008,d*0.9,blk,0,h+0.004,0,g);
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(p=>{const r=0.085;const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,0.01,18),grey);c.position.set(p[0]*w*0.24,h+0.01,p[1]*d*0.22);g.add(c);
    const b2=new THREE.Mesh(new THREE.TorusGeometry(r*0.55,0.006,6,16),blk);b2.rotation.x=Math.PI/2;b2.position.set(p[0]*w*0.24,h+0.018,p[1]*d*0.22);g.add(b2)});
+ }
+ else if(k==='ap_washer'){
+  const wm=mat('#f4f5f6',{r:0.42,m:0.12}),wmD=mat('#e6e8ea',{r:0.4,m:0.1});
+  body(wm);
+  B(w,0.10,d*0.99,wmD,0,h-0.05,fz-0.004,g);
+  B(w*0.24,0.055,0.014,mat('#d3d7db',{r:0.35}),-w*0.30,h-0.05,fz+0.005,g);
+  const wk=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.028,0.032,20),bar);
+  wk.rotation.x=Math.PI/2;wk.position.set(w*0.29,h-0.055,fz+0.014);g.add(wk);
+  B(w*0.30,0.018,0.008,mat('#2b2f33',{r:0.3}),w*0.02,h-0.062,fz+0.004,g);
+  const wd=new THREE.Mesh(new THREE.TorusGeometry(w*0.185,0.024,10,32),mat('#dcdfe2',{r:0.24,m:0.5}));
+  wd.position.set(0,h*0.45,fz+0.012);g.add(wd);
+  const wg2=new THREE.Mesh(new THREE.CircleGeometry(w*0.165,28),mat('#1d2226',{r:0.12,m:0.35}));
+  wg2.position.set(0,h*0.45,fz+0.018);g.add(wg2);
+  const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,0.07,10),bar);
+  wh.rotation.z=Math.PI/2;wh.position.set(w*0.21,h*0.45,fz+0.034);g.add(wh);
  }
  else if(k==='ap_hood60'){
   B(w*0.32,h*0.98,d*0.42,steel,0,h*0.49,-d*0.28,g);

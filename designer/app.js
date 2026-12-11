@@ -8106,4 +8106,27 @@ try{if(document.readyState==='complete'){setTimeout(myShpLoad,700)}else{window.a
  }catch(e){ try{console.warn('polish',e)}catch(_){} }
 })();
 
-try{var _gs=document.createElement('style');_gs.id='gemRaise';_gs.textContent='#gemB{bottom:158px!important;z-index:99999!important}';document.head.appendChild(_gs)}catch(e){}
+/* استكمال التصميم السابق + تحذير الخروج (أيمن ١١ ديسمبر) */
+try{
+ if(!window.__kdResumeDone){
+  window.__kdResumeDone=1;
+  window.addEventListener('beforeunload',function(e){try{if((S.units||[]).length){e.preventDefault();e.returnValue='';return ''}}catch(err){}});
+  setTimeout(function(){try{
+    if(location.hash)return;
+    if(sessionStorage.getItem('kdResume'))return;
+    var raw=null;try{raw=localStorage.getItem('kd1')}catch(e){}
+    if(!raw)return;
+    var j=null;try{j=JSON.parse(raw)}catch(e){}
+    if(!j||!j.units||!j.units.length)return;
+    if(document.getElementById('kdResumeBar'))return;
+    var d=document.createElement('div');d.id='kdResumeBar';
+    d.style.cssText='position:fixed;z-index:99998;left:50%;transform:translateX(-50%);bottom:152px;background:#fffdf6;border:1px solid #e2dccb;border-radius:16px;padding:10px 12px;box-shadow:0 10px 26px rgba(0,0,0,.2);font-family:Cairo,system-ui,sans-serif;font-weight:800;font-size:13px;display:flex;gap:8px;align-items:center;direction:rtl;max-width:92vw';
+    var sp=document.createElement('span');sp.textContent='تحب تكمل التصميم اللي فات؟';sp.style.color='#151310';
+    var by=document.createElement('button');by.type='button';by.textContent='كمّل';by.style.cssText='border:0;border-radius:10px;background:#f5c21b;color:#151310;font-weight:900;padding:8px 12px;font-size:13px';
+    var bn=document.createElement('button');bn.type='button';bn.textContent='ابدأ جديد';bn.style.cssText='border:1px solid #d9d2c0;border-radius:10px;background:#fff;color:#151310;font-weight:800;padding:8px 12px;font-size:13px';
+    by.onclick=function(){try{sessionStorage.setItem('kdResume','1')}catch(e){};d.remove()};
+    bn.onclick=function(){try{localStorage.removeItem('kd1');sessionStorage.setItem('kdResume','1')}catch(e){};location.reload()};
+    d.appendChild(sp);d.appendChild(by);d.appendChild(bn);document.body.appendChild(d);
+  }catch(e){}},2600);
+ }
+}catch(e){}

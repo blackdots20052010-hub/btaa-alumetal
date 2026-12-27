@@ -140,7 +140,7 @@ function createAreaLightMaterial( intensity ) {
 
 export { RoomEnvironment };
 const $=i=>document.getElementById(i);
-const WA='201204433469',TEL='01155475556';
+const WA='201204433469',TEL='01204433469';
 /* ---------- i18n ---------- */
 const TX={
 ar:{title:'مصمم المطابخ',sub:'ألوميتال · مجاني بدون تسجيل',s1:'الغرفة',s2:'الوحدات',s3:'الألوان',s4:'الملخص',
@@ -3649,7 +3649,7 @@ function applyBrandUI(){try{
  if(st){const tp=[];if(bd.tel)tp.push(bd.tel);if(bd.wa)tp.push('WhatsApp '+bd.wa);
   if(tp.length){st.textContent=tp.join(' · ');st.style.display=''}else{st.textContent='';st.style.display='none'}}
 }catch(e){}}
-const SHOPD={name:'ورشة بتاع الوميتال',em:'btaa.alumetal@gmail.com',tel:'01155475556',wa:'01204433469'};
+const SHOPD={name:'ورشة بتاع الوميتال',em:'btaa.alumetal@gmail.com',tel:'01204433469',wa:'01204433469'};
 function hsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function brand(){const g=(k,v)=>S[k]===undefined?v:S[k];
  return {name:(S.shop||SHOPD.name),em:g('shopEm',SHOPD.em),tel:g('shopTel',SHOPD.tel),wa:g('shopWa',SHOPD.wa)}}

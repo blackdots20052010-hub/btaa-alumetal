@@ -530,7 +530,7 @@ body.sp-closed #spTab{left:0}
 <div id="app">
 <header><div id="brand"><i></i><div><span data-i="title">مصمم المطابخ</span><small data-i="sub">ألوميتال · مجاني بدون تسجيل</small></div></div>
 
-<button id="undo" aria-label="undo">↶</button><button id="lang">EN</button><a class="call" id="callb" href="tel:01155475556" aria-label="call"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#15130f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></a></header>
+<button id="undo" aria-label="undo">↶</button><button id="lang">EN</button><a class="call" id="callb" href="tel:01204433469" aria-label="call"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#15130f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></a></header>
 <main id="stage"><canvas id="c2"></canvas><canvas id="c3" hidden></canvas>
 <div id="vsw"><button data-v="3d">3D</button><button data-v="2d">2D</button><button data-v="elev">الواجهة</button><button data-v="walk" id="walkb">جولة</button></div><div id="camb" aria-label="الكاميرا"><button type="button" data-z="in" aria-label="تقريب">+</button><button type="button" data-z="out" aria-label="تبعيد">−</button><button type="button" data-cp="stand" aria-label="زاوية واقف">واقف</button><button type="button" data-cp="top45" aria-label="زاوية من فوق">من فوق</button><button type="button" data-cp="plan" aria-label="مسقط أفقي">مسقط</button></div>
 <div id="pad3"></div><div id="hint"></div><div id="mkbadge"></div></main>
@@ -608,7 +608,7 @@ html[data-cm] #app,html[data-cm] header,html[data-cm] #steps,html[data-cm] #dock
   var sp=document.getElementById('splash'); if(sp)sp.style.display='none';
   var u=(d.units||[]).length, r=d.room||{}, nm=d.shop||'ورشة بتاع الوميتال';
   var wa=String(d.shopWa||'01204433469').replace(/\D/g,''); if(wa.indexOf('00')===0)wa=wa.slice(2); if(wa.charAt(0)==='0')wa='20'+wa.slice(1);
-  var tel=String(d.shopTel||'01155475556').replace(/[^\d+]/g,'');
+  var tel=String(d.shopTel||'01204433469').replace(/[^\d+]/g,'');
   var dt=new Date().toLocaleDateString('ar-EG');
   var el=document.createElement('div'); el.id='kdShell';
   el.innerHTML='<div class="sh-top"><div><b>'+nm+'</b><span>نسخة العميل · للعرض فقط</span></div><div class="sh-badge">تصميم مطبخ</div></div>'+
